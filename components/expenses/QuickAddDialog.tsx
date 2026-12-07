@@ -6,6 +6,7 @@ import { quickAddDriver, quickAddVehicle } from "@/app/admin/expenses/fleet/acti
 import Icon from "@/components/admin/Icon";
 import { useToast } from "@/components/Toaster";
 import MobileInput from "@/components/MobileInput";
+import { useClickOutside } from "@/components/useClickOutside";
 
 export type VehicleChoice = { id: number; name: string; active: boolean };
 export type DriverChoice = { id: number; name: string; phone: string; active: boolean };
@@ -19,7 +20,7 @@ type Props =
 
 /**
  * A small window for adding a vehicle or driver without leaving the page: over the booking form (the new one is added
- * to the dropdown and chosen), or from the Vehicles & drivers page. Escape or Cancel closes it.
+ * to the dropdown and chosen), or from the Vehicles & drivers page. Escape, Cancel or a click outside it closes it.
  */
 export default function QuickAddDialog(props: Props) {
   const { notify } = useToast();
@@ -36,6 +37,9 @@ export default function QuickAddDialog(props: Props) {
   useEffect(() => {
     close.current = onClose;
   });
+
+  // A click or tap outside the window closes it (not while it's saving)
+  useClickOutside(box, !saving, () => close.current());
 
   // Escape closes; Tab stays inside the window; the cursor goes back where it was afterwards
   useEffect(() => {

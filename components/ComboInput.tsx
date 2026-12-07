@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { focusFirstInvalid } from "./focusFirstInvalid";
+import { useClickOutside } from "./useClickOutside";
 
 type Props = {
   id: string;
@@ -35,6 +36,12 @@ export default function ComboInput({
   const [touched, setTouched] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  // A click or tap outside closes the list (as leaving the box does: onBlur below)
+  useClickOutside(root, open, () => {
+    input.current?.blur();
+    setOpen(false);
+  });
   const listId = `${id}-list`;
 
   const query = value.trim().toLowerCase();
@@ -66,7 +73,7 @@ export default function ComboInput({
   }
 
   return (
-    <div className={`xp-combo xp-dd ${open && rows.length ? "is-open" : ""}`}>
+    <div ref={root} className={`xp-combo xp-dd ${open && rows.length ? "is-open" : ""}`}>
       <input
         ref={input}
         id={id}

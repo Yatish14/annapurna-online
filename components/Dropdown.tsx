@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { focusFirstInvalid } from "./focusFirstInvalid";
+import { useClickOutside } from "./useClickOutside";
 
 export type DropdownOption = { value: string; label: string };
 
@@ -59,6 +60,12 @@ export default function Dropdown({
   const [touched, setTouched] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  // A click or tap outside closes the list (as leaving the box does: onBlur below)
+  useClickOutside(root, open, () => {
+    input.current?.blur();
+    setOpen(false);
+  });
 
   const shown = useMemo(() => {
     const q = query?.trim().toLowerCase();
@@ -93,7 +100,7 @@ export default function Dropdown({
   }
 
   return (
-    <div className={`xp-combo xp-dd ${open ? "is-open" : ""}`}>
+    <div ref={root} className={`xp-combo xp-dd ${open ? "is-open" : ""}`}>
       <input type="hidden" name={name} value={value} />
       <input
         ref={input}

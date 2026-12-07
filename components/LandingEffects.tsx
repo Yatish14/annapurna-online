@@ -29,6 +29,15 @@ export default function LandingEffects() {
     btn?.addEventListener("click", () => setMenu(!panel?.classList.contains("open")), { signal });
     panel?.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false), { signal }));
     document.addEventListener("keydown", (e) => e.key === "Escape" && setMenu(false), { signal });
+    // A click or tap outside the open menu (and its button) closes it
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        const target = e.target as Node;
+        if (panel?.classList.contains("open") && !panel.contains(target) && !btn?.contains(target)) setMenu(false);
+      },
+      { signal },
+    );
 
     // Reveal on scroll
     const reveals = document.querySelectorAll(".reveal");
