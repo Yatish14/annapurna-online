@@ -1,9 +1,9 @@
+import Link from "next/link";
 import Flash from "@/components/admin/Flash";
 import Icon, { type IconName } from "@/components/admin/Icon";
 import PageHeader from "@/components/admin/PageHeader";
 import SubmitButton from "@/components/admin/SubmitButton";
 import UserActions from "@/components/admin/UserActions";
-import UserAdd from "@/components/admin/UserAdd";
 import { ACCESS_LABELS, MODULES, type Access } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { formatPhone, initials } from "@/lib/format";
@@ -50,7 +50,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
   return (
     <main className="ap-page">
       <PageHeader title="Users & roles" subtitle="Who can sign in, and what each person can see and change in each module.">
-        <UserAdd />
+        <Link href="/admin/users/new" className="ap-btn ap-btn-gold xp-newfab" aria-label="Add user" title="Add user">
+          <Icon name="plus" size={16} /> <span className="xp-newfab-text">Add user</span>
+        </Link>
       </PageHeader>
       <Flash params={params} />
 

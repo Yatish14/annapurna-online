@@ -13,7 +13,15 @@ export const NONE_MESSAGE = "Give at least one module read or write access: a us
  * only · No access) and a line saying what the choice means. Sends print_access and expense_access with the form.
  * Both on "No access" can't be sent: a red message says why, and the form won't submit (the server refuses it too).
  */
-export default function AccessPicker({ defaultValue, demo = false }: { defaultValue: ModuleAccess; demo?: boolean }) {
+export default function AccessPicker({
+  defaultValue,
+  demo = false,
+  onChange,
+}: {
+  defaultValue: ModuleAccess;
+  demo?: boolean;
+  onChange?: (access: ModuleAccess) => void;
+}) {
   const [access, setAccess] = useState(defaultValue);
   const ok = opensSomething(access);
   const id = useId();
@@ -22,6 +30,12 @@ export default function AccessPicker({ defaultValue, demo = false }: { defaultVa
   useEffect(() => {
     first.current?.setCustomValidity(ok ? "" : NONE_MESSAGE);
   }, [ok]);
+
+  function pick(key: keyof ModuleAccess, level: Access) {
+    const next = { ...access, [key]: level };
+    setAccess(next);
+    onChange?.(next);
+  }
 
   return (
     <div className={`ap-access-pick ${ok ? "" : "is-invalid"}`}>
@@ -52,7 +66,7 @@ export default function AccessPicker({ defaultValue, demo = false }: { defaultVa
                     value={level}
                     disabled={blocked}
                     checked={access[m.key] === level}
-                    onChange={() => setAccess((a) => ({ ...a, [m.key]: level }))}
+                    onChange={() => pick(m.key, level)}
                   />
                   <span>
                     <Icon name={LEVEL_ICON[level]} size={14} />

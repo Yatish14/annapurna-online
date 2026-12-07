@@ -17,7 +17,7 @@ const who = (u: { name: string; mobile: string }) => `${u.name} (${u.mobile})`;
 const describe = (a: ModuleAccess) => MODULES.map((m) => `${m.label}: ${ACCESS_LABELS[a[m.key]]}`).join(" · ");
 
 export type UserField = "name" | "mobile" | "access" | "password";
-export type QuickAddUserResult = { ok: true; name: string } | { ok: false; error: string; field: UserField };
+export type UserFormState = { error?: string; field?: UserField };
 
 type CreateAttempt =
   | { ok: true; name: string }
@@ -83,12 +83,12 @@ export async function createUserAction(formData: FormData) {
   redirect(withFlash(BACK, "user-created", result.name));
 }
 
-/** Super admin only: add a user from the Add user popup, returning inline field errors without closing the modal */
-export async function quickAddUser(formData: FormData): Promise<QuickAddUserResult> {
+/** Super admin only: add a user from /admin/users/new, staying on the form with an inline error or redirecting back */
+export async function saveUserAction(_prev: UserFormState, formData: FormData): Promise<UserFormState> {
   const actor = await requireUser("createUsers");
   const result = await saveNewUser(formData, actor);
-  if (!result.ok) return { ok: false, error: result.error, field: result.field };
-  return { ok: true, name: result.name };
+  if (!result.ok) return { error: result.error, field: result.field };
+  redirect(withFlash(BACK, "user-created", result.name));
 }
 
 /** Super admin only: change what a user can open and change. Applies on their next click; they stay signed in. */

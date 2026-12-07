@@ -221,29 +221,30 @@ test("demo login is locked on Users & roles and My account, including server act
   await ownerPage.close();
 });
 
-test("Add user button opens a popup on desktop and mobile, validates inline, and creates a user", async ({ page }) => {
+test("Add user opens a dedicated screen on desktop and mobile, validates inline, and creates a user", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/admin/users");
 
-  // Desktop: header button opens the popup
+  // Desktop: header link opens /admin/users/new
+  await page.getByRole("link", { name: "Add user" }).click();
+  await expect(page).toHaveURL(/\/admin\/users\/new$/);
+  await expect(page.getByRole("heading", { name: "Add a user" })).toBeVisible();
+
+  // Duplicate mobile stays on the page with an inline error and keeps typed values
+  await page.getByLabel("Full name").fill("Duplicate User");
+  await page.getByLabel("Mobile number").fill("9000000002");
+  await page.locator('input[name="password"]').fill("password123");
   await page.getByRole("button", { name: "Add user" }).click();
-  const modal = page.locator(".xp-modal");
-  await expect(modal.getByRole("heading", { name: "Add a user" })).toBeVisible();
+  await expect(page.getByText("A user with that mobile number already exists.")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toHaveValue("Duplicate User");
 
-  // Duplicate mobile stays in the popup with an inline error
-  await modal.getByLabel("Full name").fill("Duplicate User");
-  await modal.getByLabel("Mobile number").fill("9000000002");
-  await modal.getByLabel("Password").fill("password123");
-  await modal.getByRole("button", { name: "Add user" }).click();
-  await expect(modal.getByText("A user with that mobile number already exists.")).toBeVisible();
-
-  // Valid new user creates the row and closes the popup
-  await modal.getByLabel("Full name").fill("Popup Test User");
-  await modal.getByLabel("Mobile number").fill("9888888888");
-  await modal.getByRole("button", { name: "Add user" }).click();
-  await expect(modal).toHaveCount(0);
-  await expect(page.getByText("Popup Test User can now sign in")).toBeVisible();
-  const newRow = page.locator(".ap-user", { hasText: "Popup Test User" });
+  // Valid new user redirects back to Users & roles with the new row
+  await page.getByLabel("Full name").fill("New Screen User");
+  await page.getByLabel("Mobile number").fill("9888888888");
+  await page.getByRole("button", { name: "Add user" }).click();
+  await expect(page).toHaveURL(/\/admin\/users$/);
+  await expect(page.getByText("New Screen User can now sign in")).toBeVisible();
+  const newRow = page.locator(".ap-user", { hasText: "New Screen User" });
   await expect(newRow).toBeVisible();
 
   // Clean up the test user
@@ -251,14 +252,15 @@ test("Add user button opens a popup on desktop and mobile, validates inline, and
   await page.locator(".xp-modal").getByRole("button", { name: "Remove" }).click();
   await expect(newRow).toHaveCount(0);
 
-  // Mobile: floating "+" button opens the popup and Escape closes it
+  // Mobile: floating "+" link opens /admin/users/new with no tab bar and Cancel goes back
   await page.setViewportSize({ width: 390, height: 844 });
-  const fab = page.getByRole("button", { name: "Add user" });
+  const fab = page.getByRole("link", { name: "Add user" });
   await expect(fab).toBeVisible();
   const box = await fab.boundingBox();
   expect(box && box.y + box.height <= 844 && box.x + box.width <= 390).toBe(true);
   await fab.click();
-  await expect(page.locator(".xp-modal").getByRole("heading", { name: "Add a user" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".xp-modal")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/users\/new$/);
+  await expect(page.locator(".ap-tabbar")).toBeHidden();
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/\/admin\/users$/);
 });
