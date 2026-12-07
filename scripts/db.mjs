@@ -39,6 +39,12 @@ export function databaseKind(url = process.env.DATABASE_URL ?? "") {
 
 const KIND_LABELS = { docker: "the local database (Docker)", pglite: "the local test database (PGlite)", neon: "NEON, the real data" };
 
+/** DATABASE_URL is the sample database (SAMPLE_DATABASE_URL), and not the real one (REAL_DATABASE_URL, set by sample-setup) */
+export function isSampleTarget() {
+  const { DATABASE_URL, SAMPLE_DATABASE_URL, REAL_DATABASE_URL } = process.env;
+  return Boolean(SAMPLE_DATABASE_URL) && DATABASE_URL === SAMPLE_DATABASE_URL && SAMPLE_DATABASE_URL !== REAL_DATABASE_URL;
+}
+
 /** Says which database a script is about to use */
 export function describeTarget() {
   return KIND_LABELS[databaseKind()];
@@ -51,6 +57,9 @@ export function describeTarget() {
 export function requireLocal(what) {
   if (!process.env.DATABASE_URL) return; // connect() reports it
   if (databaseKind() !== "neon") return;
+  // The demo login's sample database (npm run sample:setup) may be on Neon: allowed only when the script was started
+  // for it, and it isn't the real database
+  if (process.env.SAMPLE_SETUP === "1" && isSampleTarget()) return;
   console.error(`✗ Refusing to ${what}: DATABASE_URL points at Neon (the real data).`);
   console.error("  This only runs on a database on this computer. See \"Local database\" in README.md.");
   process.exit(1);

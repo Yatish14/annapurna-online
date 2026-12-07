@@ -4,8 +4,10 @@ import Flash from "@/components/admin/Flash";
 import Lotus from "@/components/admin/Lotus";
 import MobileInput from "@/components/MobileInput";
 import SubmitButton from "@/components/admin/SubmitButton";
+import DemoButton from "./DemoButton";
 import { homeFor } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
+import { demoMobileForLogin } from "@/lib/users";
 import { login } from "./actions";
 import "../admin.css";
 // Phones: the sign-in sheet (this page isn't inside the admin layout, which imports it for the other pages)
@@ -27,6 +29,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const user = await currentUser();
   if (user) redirect(homeFor(user.access));
   const { error, flash } = await searchParams;
+  // The demo button (2.9) only when the demo is safe: the sample database is set up and a demo login exists, so it
+  // can never sign a visitor in to real data
+  const demo = await demoMobileForLogin();
 
   return (
     <main className="ap-login">
@@ -54,6 +59,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </label>
 
         <SubmitButton className="ap-btn ap-btn-gold ap-btn-block">Sign in</SubmitButton>
+        {demo && <DemoButton mobile={demo} />}
       </form>
     </main>
   );

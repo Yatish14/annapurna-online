@@ -1,6 +1,7 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { can, currentUser } from "@/lib/auth";
 import { addMessage, ensureChat, isChatId, type NewMessage, setTitle } from "@/lib/assistant/chatStore";
+import { demoReply } from "@/lib/assistant/demo";
 import { explain, savedAs } from "@/lib/assistant/replies";
 import { graph, RECURSION_LIMIT } from "@/lib/assistant/graph";
 import { isOnTopic, refusal } from "@/lib/assistant/guard";
@@ -51,6 +52,20 @@ export async function POST(request: Request) {
     return Response.json({ error: `Questions can be up to ${MAX_LENGTH} characters. Try a shorter one.` }, { status: 413 });
   }
   const chatId: unknown = body?.chatId;
+  // The demo login (2.7): scripted replies on the sample data. No model, no Google, nothing saved or counted.
+  if (user.sample) {
+    if (!isChatId(chatId)) return Response.json({ error: "This chat wasn't found. Start a new chat." }, { status: 404 });
+    const encoder = new TextEncoder();
+    const replies = demoReply(message);
+    const demo = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const { done, value } = await replies.next();
+        if (done) return controller.close();
+        controller.enqueue(encoder.encode(line(value)));
+      },
+    });
+    return new Response(demo, { headers: NDJSON });
+  }
   const voice = body?.voice === true;
   // 7.7: the language the mic listened for, so the answer comes back in it. Only our three codes reach the prompt.
   const spokenIn = voice && isSpokenLanguage(body?.lang) ? body.lang : undefined;

@@ -15,6 +15,14 @@ export const SUGGESTIONS = [
 ] as const;
 
 /** The suggestions for someone with this access: at most four, the Expense Tracker's first */
+/** The demo login's chips: exactly the questions it has scripted replies for (lib/assistant/demo.ts, 2.7) */
+export const DEMO_SUGGESTIONS = [
+  { icon: "rupee", text: "Who owes us money?" },
+  { icon: "bookings", text: "Show me all the bookings" },
+  { icon: "check", text: "Which trips are finished?" },
+  { icon: "chart", text: "Give me the latest month's report" },
+] as const;
+
 export function suggestionsFor(access: { print: string; expense: string }) {
   const ok = { print: access.print !== "none", expense: access.expense !== "none", "expense-write": access.expense === "write" };
   return SUGGESTIONS.filter((s) => ok[s.needs]).slice(0, 4);

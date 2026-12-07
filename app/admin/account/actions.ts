@@ -11,6 +11,8 @@ const BACK = "/admin/account";
 /** Any signed-in user: change your own password (needs the current one) */
 export async function changeOwnPassword(formData: FormData) {
   const me = await requireUser();
+  // The demo login's password is on the login page's demo button: changing it would lock every visitor out
+  if (me.sample) redirect(withFlash(BACK, "demo-locked"));
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
@@ -26,6 +28,6 @@ export async function changeOwnPassword(formData: FormData) {
   const version = await setPassword(user.id, hashPassword(next), user.name);
   await logActivity(me, "user.password_changed", `${user.name} (${user.mobile})`);
   // Other devices are signed out; keep this one signed in with the new session version
-  if (version !== null) await setSessionCookie(user.mobile, version);
+  if (version !== null) await setSessionCookie(user.mobile, version, user.sample_only);
   redirect(withFlash(BACK, "password-changed"));
 }

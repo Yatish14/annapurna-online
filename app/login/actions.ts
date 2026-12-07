@@ -19,9 +19,12 @@ export async function login(formData: FormData) {
     redirect("/login?error=1");
   }
 
-  await setSessionCookie(result.mobile, result.version);
+  // The demo login's session is marked, so its queries go to the sample database (lib/db.ts)
+  await setSessionCookie(result.mobile, result.version, result.sample);
   // The first module they can open, with a welcome toast (components/admin/Flash.tsx)
-  redirect(`${homeFor(result.access)}?flash=welcome&ref=${encodeURIComponent(result.name.split(" ")[0])}`);
+  // The demo login starts on the Expense Tracker, where the sample data is
+  const home = result.sample ? "/admin/expenses" : homeFor(result.access);
+  redirect(`${home}?flash=welcome&ref=${encodeURIComponent(result.name.split(" ")[0])}`);
 }
 
 export async function logout() {

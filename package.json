@@ -22,6 +22,7 @@
     "eval:setup": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs evals/setup.ts",
     "eval": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs evals/run.ts",
     "demo": "node --env-file-if-exists=.env.local scripts/demo.mjs",
+    "sample:setup": "node --env-file-if-exists=.env.local scripts/sample-setup.mjs",
     "ai:cache": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/ai-cache.ts",
     "eval:judge": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs evals/judge.ts"
   },

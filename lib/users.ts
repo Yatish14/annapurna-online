@@ -1,6 +1,7 @@
 import type { ModuleAccess } from "./access";
 import type { Role } from "./config";
-import { dbErrorCode, query } from "./db";
+// Always the real database, even for the demo login: signing in and the session check read it (lib/db.ts)
+import { dbErrorCode, queryMain as query } from "./db";
 
 export type UserRow = {
   id: number;
@@ -12,6 +13,8 @@ export type UserRow = {
   expense_access: ModuleAccess["expense"];
   password_hash: string;
   session_version: number;
+  /** The demo login: sample data, can't be changed (set by SQL only, db/schema.sql) */
+  sample_only: boolean;
   created_by: string | null;
   created_ist: string;
   updated_by: string | null;
@@ -20,7 +23,7 @@ export type UserRow = {
 };
 
 const COLUMNS = `
-  id::int AS id, mobile, name, role, print_access, expense_access, password_hash, session_version, created_by, updated_by,
+  id::int AS id, mobile, name, role, print_access, expense_access, password_hash, session_version, sample_only, created_by, updated_by,
   to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY') AS created_ist,
   to_char(updated_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY') AS updated_ist,
   to_char(last_login_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY, HH12:MI AM') AS last_login_ist`;
@@ -83,27 +86,39 @@ export async function createUser(u: {
  */
 export async function setAccess(id: number, access: ModuleAccess): Promise<boolean> {
   const rows = await query(
-    `UPDATE users SET print_access = $2, expense_access = $3 WHERE id = $1 AND role <> 'super_admin' RETURNING id`,
+    `UPDATE users SET print_access = $2, expense_access = $3 WHERE id = $1 AND role <> 'super_admin' AND NOT sample_only RETURNING id`,
     [id, access.print, access.expense],
   );
   return rows.length > 0;
 }
 
-/** Never deletes the super admin (the database refuses it as well) */
+/** Never deletes the super admin (the database refuses it as well) or the demo login */
 export async function deleteUser(id: number): Promise<boolean> {
-  const rows = await query(`DELETE FROM users WHERE id = $1 AND role <> 'super_admin' RETURNING id`, [id]);
+  const rows = await query(`DELETE FROM users WHERE id = $1 AND role <> 'super_admin' AND NOT sample_only RETURNING id`, [id]);
   return rows.length > 0;
 }
 
-/** Sets a new password and signs the user out everywhere. Returns the new session version. */
+/** Sets a new password and signs the user out everywhere. Returns the new session version. Never the demo login's: its
+ *  password is on the login page's demo button. */
 export async function setPassword(id: number, passwordHash: string, changedBy: string): Promise<number | null> {
   const [row] = await query<{ session_version: number }>(
     `UPDATE users
      SET password_hash = $2, session_version = session_version + 1, updated_at = now(), updated_by = $3
-     WHERE id = $1 RETURNING session_version`,
+     WHERE id = $1 AND NOT sample_only RETURNING session_version`,
     [id, passwordHash, changedBy],
   );
   return row?.session_version ?? null;
+}
+
+/** The demo login's mobile number, or null when there's none (the login page's demo button needs one) */
+export async function demoLogin(): Promise<string | null> {
+  const [row] = await query<{ mobile: string }>(`SELECT mobile FROM users WHERE sample_only ORDER BY id LIMIT 1`);
+  return row?.mobile ?? null;
+}
+
+/** The mobile number for the login page's demo button, only when both the sample database and demo user exist */
+export async function demoMobileForLogin(): Promise<string | null> {
+  return process.env.SAMPLE_DATABASE_URL ? demoLogin() : null;
 }
 
 export async function touchLogin(id: number): Promise<void> {

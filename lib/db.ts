@@ -1,12 +1,14 @@
 import { neon } from "@neondatabase/serverless";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { readSessionToken, SESSION_COOKIE } from "./sessionToken";
 
 type Row = Record<string, unknown>;
 type QueryFn = (text: string, params: unknown[]) => Promise<Row[]>;
 
-// One connection per server process (also survives dev hot reloads)
-const cache = globalThis as unknown as { __annapurnaDb?: Promise<QueryFn> };
+// One connection per database per server process (also survives dev hot reloads): the real one, and the sample one
+// for the demo login
+const cache = globalThis as unknown as { __annapurnaDb?: Map<string, Promise<QueryFn>> };
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -15,6 +17,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
  * "docker"  a Postgres on this computer (docker-compose.yml), e.g. postgresql://…@localhost:5432/annapurna
  * "pglite"  an in-process Postgres stored in a folder (the automated tests)
  * "neon"    anything else: the real data
+ * (SAMPLE_DATABASE_URL, the demo login's sample database, is one of these too.)
  */
 export function databaseKind(url = process.env.DATABASE_URL ?? ""): "docker" | "pglite" | "neon" {
   if (url.startsWith("pglite:")) return "pglite";
@@ -27,8 +30,7 @@ export function databaseKind(url = process.env.DATABASE_URL ?? ""): "docker" | "
   return "neon";
 }
 
-async function connect(): Promise<QueryFn> {
-  const url = process.env.DATABASE_URL;
+async function connect(url: string | undefined): Promise<QueryFn> {
   if (!url) throw new Error("DATABASE_URL is not set — see README.md");
   const kind = databaseKind(url);
 
@@ -58,13 +60,50 @@ async function connect(): Promise<QueryFn> {
   return async (text, params) => (await sql.query(text, params)) as Row[];
 }
 
+async function run<T>(url: string | undefined, text: string, params: unknown[]): Promise<T[]> {
+  const key = url ?? "";
+  const pool = (cache.__annapurnaDb ??= new Map());
+  let db = pool.get(key);
+  if (!db) {
+    db = connect(url).catch((err) => {
+      pool.delete(key);
+      throw err;
+    });
+    pool.set(key, db);
+  }
+  return (await (await db)(text, params)) as T[];
+}
+
+/**
+ * Is this request from the demo login (docs/access-and-demo-plan.md, 2.4)? Read from the signed session cookie, so no
+ * function needs to be told who it runs for. Never when the sample database isn't set up, and never without a request
+ * (scripts, the build): cookies() throws there, which means the real database.
+ */
+async function sampleRequest(): Promise<boolean> {
+  if (!process.env.SAMPLE_DATABASE_URL) return false;
+  try {
+    const { cookies } = await import("next/headers");
+    return readSessionToken((await cookies()).get(SESSION_COOKIE)?.value)?.sample === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Runs SQL on the database of whoever is asking: the sample database (SAMPLE_DATABASE_URL) for the demo login, the
+ * real one (DATABASE_URL) for everyone else and for anything without a signed-in user.
+ */
 export async function query<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
-  cache.__annapurnaDb ??= connect().catch((err) => {
-    cache.__annapurnaDb = undefined;
-    throw err;
-  });
-  const run = await cache.__annapurnaDb;
-  return (await run(text, params)) as T[];
+  const url = (await sampleRequest()) ? process.env.SAMPLE_DATABASE_URL : process.env.DATABASE_URL;
+  return run<T>(url, text, params);
+}
+
+/**
+ * Always the real database, whoever is asking: the users (signing in, the session check) and Printouts, which the demo
+ * login sees for real (read only, with phone numbers masked).
+ */
+export async function queryMain<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
+  return run<T>(process.env.DATABASE_URL, text, params);
 }
 
 /** Postgres error code, if the error came from the database */

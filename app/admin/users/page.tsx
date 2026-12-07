@@ -85,6 +85,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
             {users.map((u) => {
               const isMe = u.id === me.id;
               const isSuper = u.role === "super_admin";
+              // The demo login (2.2): shown, but nothing can be done to it
+              const isDemo = u.sample_only;
               const access = accessOf(u);
               return (
                 <li key={u.id} className={`ap-user ${isSuper ? "is-owner" : ""}`}>
@@ -93,6 +95,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
                     <strong>
                       {u.name} {isMe && <span className="ap-you">You</span>}
                       {isSuper && <span className="ap-role is-super_admin">Super admin</span>}
+                      {isDemo && <span className="ap-role is-demo">Demo login</span>}
                     </strong>
                     <span>{formatPhone(u.mobile)}</span>
                   </div>
@@ -119,7 +122,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
                   <span className="ap-user-meta">
                     {u.last_login_ist ? `Last sign-in ${u.last_login_ist}` : "Never signed in"}
                     {" · "}
-                    {isSuper ? "Owner, can't be removed" : `Added ${u.created_ist}${u.created_by ? ` by ${u.created_by}` : ""}`}
+                    {isSuper ? "Owner, can't be removed" : isDemo ? "Demo login · can't be changed" : `Added ${u.created_ist}${u.created_by ? ` by ${u.created_by}` : ""}`}
                     {u.updated_ist && (
                       <>
                         {" · "}
@@ -129,7 +132,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
                     )}
                   </span>
 
-                  {!isSuper && (
+                  {!isSuper && !isDemo && (
                     <UserActions userId={u.id} name={u.name} access={access}>
                       <form action={deleteUserAction}>
                         <input type="hidden" name="id" value={u.id} />

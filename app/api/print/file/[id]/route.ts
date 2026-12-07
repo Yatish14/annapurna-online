@@ -11,6 +11,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!user) return new Response("Please sign in to the dashboard.", { status: 401 });
   // Customers' files: only for someone who can open Printouts
   if (!can(user, "viewPrints")) return new Response("Your access doesn't include Printouts.", { status: 403 });
+  // The demo login's password is public, so it never opens a real customer's file
+  if (user.sample) return new Response("Customers' files are hidden in the demo.", { status: 403 });
 
   const file = await getFileLocation(Number((await params).id));
   if (!file) return new Response("File not found.", { status: 404 });

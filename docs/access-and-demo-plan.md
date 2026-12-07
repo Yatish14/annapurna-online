@@ -52,36 +52,36 @@ Decided:
   and the last 4 digits. **Expense Tracker: Read only**, on the sample data.
 - **Assist: fixed replies, like the prototype before the real AI.** No extra work on it, no Gemini, ₹0.
 
-- [ ] **2.1** Mark the user: a `sample_only` flag on `users`, set for the demo login by one SQL statement on the live
+- [x] **2.1** Mark the user: a `sample_only` flag on `users`, set for the demo login by one SQL statement on the live
       database (the number is in the database, not the code, so the demo login can change without a deploy). Its
       access (Part 1) is Read only on both modules.
-- [ ] **2.2** The demo login is locked: on Users & roles its row has no Remove, Edit access or Reset password, and
+- [x] **2.2** The demo login is locked: on Users & roles its row has no Remove, Edit access or Reset password, and
       says "Demo login · can't be changed" (as the super admin's says "Owner"); its own "Change password" on My account
       is locked with a note; all refused on the server too. Its password is public (the login page's button, 2.9), so a
       change would break the button and sign every visitor out. The protection comes from the `sample_only` flag,
       which only SQL sets or clears, so it can't be switched off from the app.
-- [ ] **2.3** The sample database: a Neon branch (free) with the tables, the sample data (`scripts/db-fresh.mjs`, as
+- [x] **2.3** The sample database: a Neon branch (free) with the tables, the sample data (`scripts/db-fresh.mjs`, as
       `npm run demo` does) and the help guides; its address in `SAMPLE_DATABASE_URL`. Locally, a second PGlite folder.
-- [ ] **2.4** Switch databases per request: `query()` reads the sample database when the signed-in user is
+- [x] **2.4** Switch databases per request: `query()` reads the sample database when the signed-in user is
       sample-only. Always the real database: signing in and the session check, anything with no signed-in user
       (scripts, the WhatsApp webhook, the public site), and Printouts (its pages, search and the sidebar's count).
       *Learn: request-scoped context (which user a query runs for, without passing it to every function).*
-- [ ] **2.5** A "Sample data" banner across the top for this user, so nobody takes the numbers for real ones.
-- [ ] **2.6** Printouts for this user: the real orders, read only through its access (Part 1). Phone numbers masked on
+- [x] **2.5** A "Sample data" banner across the top for this user, so nobody takes the numbers for real ones.
+- [x] **2.6** Printouts for this user: the real orders, read only through its access (Part 1). Phone numbers masked on
       the server (`***4321`), so the full number never reaches the browser; no tap-to-call link; search by number
       matches only the last 4 digits.
-- [ ] **2.7** Scripted Assist for this user: bring back the prototype's fixed replies (`lib/assistant/sample.ts`,
+- [x] **2.7** Scripted Assist for this user: bring back the prototype's fixed replies (`lib/assistant/sample.ts`,
       removed in `e2b2422`), updated to today's cards and messages. The chat route never calls Google for this user:
       it plays the matching reply with its step chips and a short typing pause; the suggestion chips are exactly the
       scripted questions; anything else gets "This is a demo: try one of these questions". Confirm on a draft card
       stays locked (read only). The replies' names are made up, so their links may not match the sample bookings: fine
       for a prototype. Prefer questions that stay true without re-seeding (who owes money, a past month's report).
-- [ ] **2.8** Tests: the sample user sees sample data, the banner and masked phones, and real printouts; a real user
+- [x] **2.8** Tests: the sample user sees sample data, the banner and masked phones, and real printouts; a real user
       sees no sample data; the sample user's questions never reach Google; nothing the sample user does touches the
       real database outside Printouts; removing the demo login, editing its access or changing its password is
       refused, even without the buttons; the demo button signs in as it, and is missing when the sample database isn't
       set up.
-- [ ] **2.9** A "Try the demo" button with a rocket icon (a new icon in `components/admin/Icon.tsx`: the set has
+- [x] **2.9** A "Try the demo" button with a rocket icon (a new icon in `components/admin/Icon.tsx`: the set has
       none yet) on the login page, under the sign-in form: it fills in the demo login's mobile number and password
       (both 9999999999, so the visitor sees what's used) and signs in. Shown only when the demo is safe: the sample
       database is set up (`SAMPLE_DATABASE_URL`) and a sample-only user exists, so it can never appear while that

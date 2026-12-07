@@ -17,7 +17,7 @@ export const metadata = { title: "More" };
 export default async function MorePage() {
   const me = await requireUser();
   const tabs = new Set(tabsFor(me.access).map((t) => t.href));
-  const pill = accessLabel(me);
+  const pill = me.sample ? { label: "Demo", tone: "demo" } : accessLabel(me);
   const settings: Row[] = [
     { href: "/admin/users", label: "Users & roles", icon: "users", locked: can(me, "viewUsers") ? undefined : LOCKED.users },
     // Only the super admin can open the usage page, so only they see the link (same as the Assist page header)

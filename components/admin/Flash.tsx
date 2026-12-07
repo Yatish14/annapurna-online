@@ -95,6 +95,7 @@ const FLASH: Record<string, { tone: Tone; text: (d: string) => string }> = {
   "password-reset": { tone: "ok", text: (d) => `Password changed for ${d}. They have been signed out everywhere.` },
   "user-exists": { tone: "error", text: () => "A user with that mobile number already exists." },
   "user-protected": { tone: "error", text: () => "The super admin can't be removed." },
+  "demo-locked": { tone: "error", text: () => "The demo login can't be changed or removed: its password is on the login page's demo button." },
   "password-changed": { tone: "ok", text: () => "Your password has been changed. Other devices have been signed out." },
   "wrong-password": { tone: "error", text: () => "Your current password is incorrect." },
   "password-mismatch": { tone: "error", text: () => "The new passwords don't match." },

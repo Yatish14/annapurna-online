@@ -206,6 +206,8 @@ button { font: inherit; }
 .ap-role.is-super_admin { background: linear-gradient(135deg, var(--gold-300), var(--gold-500)); color: var(--navy-950); }
 .ap-role.is-admin { background: #e3ecff; color: #1d3f8f; }
 .ap-role.is-viewer { background: #ecebf3; color: #4b4a63; }
+.ap-role.is-demo { background: #f1e8ff; color: #5b2a9e; }
+.ap-side .ap-role.is-demo { background: rgba(190,150,255,.2); color: #e2d2ff; }
 .ap-side .ap-role.is-admin { background: rgba(140,170,255,.18); color: #c7d6ff; }
 .ap-side .ap-role.is-viewer { background: rgba(255,255,255,.12); color: rgba(255,255,255,.85); }
 
@@ -1824,3 +1826,19 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
   .as-typing i, .as-voice.is-on .as-mic::after { animation: none; }
   .as-panel, .as-panel.is-open, .ap-content { transition: none; }
 }
+
+/* The demo login's banner (app/admin/layout.tsx): across the top of every page, staying in view */
+.ap-demobar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 18px; background: linear-gradient(90deg, #4c1d95, #6d28d9); color: #f3ecff; font-size: .82rem; line-height: 1.35; box-shadow: 0 2px 10px rgba(76,29,149,.25); }
+.ap-demobar svg { flex-shrink: 0; }
+.ap-demobar b { padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.18); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 560px) { .ap-demobar { padding: 7px 12px; font-size: .74rem; } }
+
+/* The login page's "Try the demo" (app/login/DemoButton.tsx) */
+.ap-login-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: #8a8aa0; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+.ap-login-or::before, .ap-login-or::after { content: ""; flex: 1; height: 1px; background: #e4e3ee; }
+.ap-btn-demo { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(90deg, #5b21b6, #7c3aed); color: #fff; border: 0; box-shadow: 0 6px 18px rgba(91,33,182,.28); transition: transform .15s ease, box-shadow .15s ease; }
+.ap-btn-demo:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(91,33,182,.34); }
+.ap-btn-demo:hover:not(:disabled) svg { transform: translate(2px, -2px); }
+.ap-btn-demo svg { transition: transform .2s ease; }
+.ap-btn-demo:disabled { opacity: .75; cursor: progress; }
+.ap-login-demo-note { margin: 8px 0 0; text-align: center; color: #8a8aa0; font-size: .75rem; }

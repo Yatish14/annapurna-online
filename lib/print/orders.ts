@@ -1,6 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { cache } from "react";
-import { query } from "../db";
+// Always the real database: the demo login sees the real orders, read only, with phone numbers masked (2.6)
+import { queryMain as query } from "../db";
 import type { ColorMode, Sides } from "./files";
 
 export type PrintStatus = "new" | "printed" | "collected";
@@ -209,13 +210,23 @@ function searchTerms(q: string) {
 
 export type OrderPage = { orders: PrintOrder[]; total: number };
 
+/** "9876543210" → "***3210": the demo login sees only the last 4 digits (2.6) */
+export const maskPhone = (phone: string | null) => (phone ? `***${phone.slice(-4)}` : null);
+
 /**
  * One page of orders, newest first. With a search, every status is searched
  * (staff don't need to know whether an order was printed or collected yet).
+ * `masked` (the demo login): phone numbers come back as "***3210", so the full number never leaves the server, and a
+ * number searched for matches only on its last 4 digits.
  */
 export async function listOrders(
   status: PrintStatus | "all",
-  { search = "", page = 1, pageSize = 10 }: { search?: string; page?: number; pageSize?: number } = {},
+  {
+    search = "",
+    page = 1,
+    pageSize = 10,
+    masked = false,
+  }: { search?: string; page?: number; pageSize?: number; masked?: boolean } = {},
 ): Promise<OrderPage> {
   const s = searchTerms(search);
   const params: unknown[] = [];
@@ -226,7 +237,8 @@ export async function listOrders(
   let where = "";
   if (s.text && s.orderNo) {
     const matches = [`replace(order_no, '-', '') ILIKE ${param(s.orderNo)}`, `customer_name ILIKE ${param(s.text)}`];
-    if (s.phone) matches.push(`phone LIKE ${param(s.phone)}`);
+    if (s.phone && masked) matches.push(`right(phone, 4) LIKE ${param(`%${s.phone.replace(/%/g, "").slice(-4)}%`)}`);
+    else if (s.phone) matches.push(`phone LIKE ${param(s.phone)}`);
     where = `WHERE ${matches.join(" OR ")}`;
   } else if (status !== "all") {
     where = `WHERE status = ${param(status)}`;
@@ -239,7 +251,8 @@ export async function listOrders(
      LIMIT ${param(pageSize)} OFFSET ${param((Math.max(1, page) - 1) * pageSize)}`,
     params,
   );
-  return { orders: await withFiles(orders), total };
+  const shown = masked ? orders.map((o) => ({ ...o, phone: maskPhone(o.phone) })) : orders;
+  return { orders: await withFiles(shown), total };
 }
 
 /** The customer's confirmation page */

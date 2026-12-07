@@ -37,7 +37,7 @@ export default async function PrintOrdersPage({ searchParams }: { searchParams: 
 
   const [stats, firstTry, accepting] = await Promise.all([
     printStats(),
-    listOrders(status, { search: q, page, pageSize: PAGE_SIZE }),
+    listOrders(status, { search: q, page, pageSize: PAGE_SIZE, masked: user.sample }),
     isAccepting(),
   ]);
   let { orders } = firstTry;
@@ -46,7 +46,7 @@ export default async function PrintOrdersPage({ searchParams }: { searchParams: 
   // Past the last page (e.g. the last order on it was just marked collected): show the last page instead
   if (orders.length === 0 && total > 0 && page > totalPages) {
     page = totalPages;
-    orders = (await listOrders(status, { search: q, page, pageSize: PAGE_SIZE })).orders;
+    orders = (await listOrders(status, { search: q, page, pageSize: PAGE_SIZE, masked: user.sample })).orders;
   }
   const back = printHref(status, { q, page });
   const first = (page - 1) * PAGE_SIZE + 1;
@@ -125,7 +125,7 @@ export default async function PrintOrdersPage({ searchParams }: { searchParams: 
         ) : (
           <div className="ap-list">
             {orders.map((o) => (
-              <PrintOrderCard key={o.id} order={o} back={back} canManage={canManage} now={now} />
+              <PrintOrderCard key={o.id} order={o} back={back} canManage={canManage} now={now} demo={user.sample} />
             ))}
           </div>
         )}

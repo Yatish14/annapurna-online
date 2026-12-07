@@ -18,9 +18,10 @@ function ago(ms: number, now: number): string {
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
-type Props = { order: PrintOrder; back: string; canManage: boolean; now: number };
+/** `demo`: the demo login, whose password is public: it sees the orders, but never a customer's file */
+type Props = { order: PrintOrder; back: string; canManage: boolean; now: number; demo?: boolean };
 
-export default function PrintOrderCard({ order, back, canManage, now }: Props) {
+export default function PrintOrderCard({ order, back, canManage, now, demo = false }: Props) {
   const locked = !canManage && LOCKED.prints;
   const statusLabel = PRINT_TABS.find((t) => t.id === order.status)?.label ?? order.status;
   const printedFiles = order.files.filter((f) => f.printed_count > 0).length;
@@ -35,7 +36,13 @@ export default function PrintOrderCard({ order, back, canManage, now }: Props) {
         </div>
         <div className="ap-customer">
           {order.customer_name && <strong>{order.customer_name}</strong>}
-          {order.phone && <a href={`tel:+91${order.phone}`}>{formatPhone(order.phone)}</a>}
+          {/* Masked for the demo login ("***3210", lib/print/orders.ts): shown as is, with no call link */}
+          {order.phone &&
+            (order.phone.startsWith("***") ? (
+              <span>{order.phone}</span>
+            ) : (
+              <a href={`tel:+91${order.phone}`}>{formatPhone(order.phone)}</a>
+            ))}
           <span className="ap-muted" title={order.created_ist}>
             <Icon name="clock" size={13} /> {ago(order.created_ms, now)}
           </span>
@@ -84,6 +91,8 @@ export default function PrintOrderCard({ order, back, canManage, now }: Props) {
               </div>
               {f.deleted ? (
                 <span className="ap-pfile-gone">File deleted</span>
+              ) : demo ? (
+                <span className="ap-pfile-gone">Hidden in the demo</span>
               ) : (
                 <PrintFileButton
                   fileId={f.id}

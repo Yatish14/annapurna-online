@@ -1,15 +1,14 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { accessSummary, canRead, canWrite, homeFor, type ModuleAccess } from "./access";
 import type { Role } from "./config";
+import { createSessionToken, readSessionToken, SESSION_COOKIE, SESSION_DAYS } from "./sessionToken";
 import { accessOf, findUserByMobile, hasSuperAdmin, touchLogin } from "./users";
 
 export type { Role };
-
-export const SESSION_COOKIE = "ap_session";
-export const SESSION_DAYS = 7;
+export { SESSION_COOKIE, SESSION_DAYS };
 
 // ---------- Access & permissions ----------
 
@@ -64,7 +63,8 @@ export function can(user: Who | null, permission: Permission): boolean {
 /** The words and colour of the pill beside a user's name (sidebar, More, My account) */
 export const accessLabel = (u: Who) => accessSummary(u.role, u.access);
 
-export type SessionUser = { id: number; mobile: string; name: string; role: Role; access: ModuleAccess };
+/** `sample`: the demo login (docs/access-and-demo-plan.md, Part 2): sample data, scripted Assist, can't be changed */
+export type SessionUser = { id: number; mobile: string; name: string; role: Role; access: ModuleAccess; sample?: boolean };
 
 // ---------- Passwords ----------
 
@@ -101,7 +101,7 @@ export function isValidMobile(mobile: string): boolean {
 }
 
 export type LoginResult =
-  | { ok: true; mobile: string; name: string; version: number; access: ModuleAccess }
+  | { ok: true; mobile: string; name: string; version: number; access: ModuleAccess; sample: boolean }
   | { ok: false; reason: "invalid" | "setup" };
 
 export async function authenticate(mobileInput: string, password: string): Promise<LoginResult> {
@@ -116,51 +116,20 @@ export async function authenticate(mobileInput: string, password: string): Promi
   }
   if (!verifyPassword(password, user.password_hash)) return { ok: false, reason: "invalid" };
   await touchLogin(user.id);
-  return { ok: true, mobile, name: user.name, version: user.session_version, access: accessOf(user) };
+  return { ok: true, mobile, name: user.name, version: user.session_version, access: accessOf(user), sample: user.sample_only };
 }
 
 // ---------- Session cookie ----------
 
-function secret(): string {
-  const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("SESSION_SECRET must be set (32+ characters) — see README.md");
-  return s;
-}
-
-function sign(payload: string): string {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
-}
-
-/** Session token: base64url({u: mobile, v: session version, exp}).signature */
-export function createSessionToken(mobile: string, version: number): string {
-  const exp = Date.now() + SESSION_DAYS * 86_400_000;
-  const payload = Buffer.from(JSON.stringify({ u: mobile, v: version, exp })).toString("base64url");
-  return `${payload}.${sign(payload)}`;
-}
-
 /** Signs the browser in (call from a server action) */
-export async function setSessionCookie(mobile: string, version: number): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, createSessionToken(mobile, version), {
+export async function setSessionCookie(mobile: string, version: number, sample = false): Promise<void> {
+  (await cookies()).set(SESSION_COOKIE, createSessionToken(mobile, version, sample), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_DAYS * 86_400,
   });
-}
-
-function readSessionToken(token: string | undefined): { mobile: string; version: number } | null {
-  if (!token) return null;
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature) return null;
-  if (!safeEqual(Buffer.from(signature), Buffer.from(sign(payload)))) return null;
-  try {
-    const { u, v, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
-    if (typeof u !== "string" || typeof v !== "number" || typeof exp !== "number" || exp < Date.now()) return null;
-    return { mobile: u, version: v };
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -175,8 +144,10 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
   if (!session) return null;
 
   const user = await findUserByMobile(session.mobile);
-  if (!user || user.session_version !== session.version) return null;
-  return { id: user.id, mobile: user.mobile, name: user.name, role: user.role, access: accessOf(user) };
+  // The sample flag must match the one signed in the cookie, so the database a query picks (lib/db.ts reads the cookie)
+  // is always the one this user should see; setting or clearing the flag signs them out
+  if (!user || user.session_version !== session.version || user.sample_only !== session.sample) return null;
+  return { id: user.id, mobile: user.mobile, name: user.name, role: user.role, access: accessOf(user), sample: user.sample_only };
 });
 
 /**

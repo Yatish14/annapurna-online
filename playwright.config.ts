@@ -34,6 +34,7 @@ export default defineConfig({
     timeout: 180_000,
     env: {
       DATABASE_URL: "pglite:./.data/pglite-test",
+      SAMPLE_DATABASE_URL: "pglite:./.data/pglite-test-sample",
       ASSISTANT_FAKE: "1",
       NEXT_DIST_DIR: ".next-test",
       SESSION_SECRET: "tests-only-session-secret-0123456789abcdef",

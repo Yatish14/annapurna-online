@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Icon from "@/components/admin/Icon";
 import Sidebar from "@/components/admin/Sidebar";
 import TabBar from "@/components/admin/TabBar";
 import ViewOnlyGuard from "@/components/admin/ViewOnlyGuard";
@@ -34,7 +35,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     questionsToday(user.id),
     listChats(user.id),
   ]);
-  const pill = accessLabel(user);
+  // The demo login's pill says so, whatever its access
+  const pill = user.sample ? { label: "Demo", tone: "demo" } : accessLabel(user);
 
   // Annapurna Assist: everyone can ask; it only looks things up in the modules they can open (lib/assistant/access.ts),
   // and its drafts need read & write on the Expense Tracker to confirm (canConfirm). The chats live here, above every
@@ -45,6 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       canUse={can(user, "useAssistant")}
       canConfirm={can(user, "manageExpenses")}
       access={user.access}
+      demo={user.sample === true}
       canSeeUsage={can(user, "viewAssistantUsage")}
       strictPrivacy={isStrict()}
       initialChats={chats.map(unloaded)}
@@ -68,7 +71,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           initialOpen={parseOpenModules(store.get(MODULES_COOKIE)?.value)}
           localData={databaseKind() !== "neon"}
         />
-        <div className="ap-content">{children}</div>
+        <div className="ap-content">
+          {/* The demo login (2.5): every page says the numbers are made up, so nobody takes them for real ones */}
+          {user.sample && (
+            <p className="ap-demobar" role="note">
+              <Icon name="rocket" size={15} />
+              <b>Demo</b>
+              <span>Sample data: the bookings, money and Assist&apos;s replies are made up. Printouts are real orders, with phone numbers hidden.</span>
+            </p>
+          )}
+          {children}
+        </div>
         <AssistPanel />
         <TabBar printCount={prints.new} access={user.access} />
       </div>

@@ -56,6 +56,8 @@ export async function updateAccessAction(formData: FormData) {
 
   const target = await getUser(Number(formData.get("id")));
   if (!target) redirect(withFlash(BACK, "not-found"));
+  // The demo login: its access, password and place stay as they are (2.2); the buttons aren't shown either
+  if (target.sample_only) redirect(withFlash(BACK, "demo-locked"));
   // The super admin always has full access
   if (target.role === "super_admin") redirect(withFlash(BACK, "user-protected"));
   const access = readAccess(formData);
@@ -74,6 +76,8 @@ export async function deleteUserAction(formData: FormData) {
 
   const target = await getUser(Number(formData.get("id")));
   if (!target) redirect(withFlash(BACK, "not-found"));
+  // The demo login: its access, password and place stay as they are (2.2); the buttons aren't shown either
+  if (target.sample_only) redirect(withFlash(BACK, "demo-locked"));
   if (target.role === "super_admin") redirect(withFlash(BACK, "user-protected"));
   if (target.id === actor.id) redirect(withFlash(BACK, "user-self"));
 
@@ -89,6 +93,8 @@ export async function resetPasswordAction(formData: FormData) {
 
   const target = await getUser(Number(formData.get("id")));
   if (!target) redirect(withFlash(BACK, "not-found"));
+  // The demo login: its access, password and place stay as they are (2.2); the buttons aren't shown either
+  if (target.sample_only) redirect(withFlash(BACK, "demo-locked"));
   // Your own password is changed on the My account page, which checks the current one
   if (target.role === "super_admin") redirect(withFlash(BACK, "invalid"));
   const password = String(formData.get("password") ?? "");

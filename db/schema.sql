@@ -101,6 +101,16 @@ ALTER TABLE users ADD CONSTRAINT users_access_check CHECK (
   AND (role <> 'super_admin' OR (print_access = 'write' AND expense_access = 'write'))
 );
 
+-- The demo login (docs/access-and-demo-plan.md, Part 2): sees the sample database (SAMPLE_DATABASE_URL) and scripted
+-- Assist, and can't be removed or changed from the app. Only SQL sets or clears it, so the app can't switch it off:
+--   UPDATE users SET print_access = 'read', expense_access = 'read', sample_only = true WHERE mobile = '9999999999';
+-- Never the super admin, and never read & write anywhere: it only looks.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS sample_only boolean NOT NULL DEFAULT false;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_sample_check;
+ALTER TABLE users ADD CONSTRAINT users_sample_check CHECK (
+  NOT sample_only OR (role = 'user' AND print_access <> 'write' AND expense_access <> 'write')
+);
+
 -- At most one super admin
 CREATE UNIQUE INDEX IF NOT EXISTS users_one_super_admin ON users ((true)) WHERE role = 'super_admin';
 

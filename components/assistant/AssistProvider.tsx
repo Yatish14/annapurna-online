@@ -131,6 +131,8 @@ type Store = {
   canConfirm: boolean;
   /** Their access per module, for the suggestions and the welcome text (lib/access.ts) */
   access: ModuleAccess;
+  /** The demo login (2.7): scripted replies, so the chips are exactly its scripted questions */
+  demo: boolean;
   /** Can open the usage page (the super admin, 8.3): a link shows in the full page's header */
   canSeeUsage: boolean;
   /** Privacy-first mode is on (Step 9): the note under the chat box says what is and isn't sent to Google */
@@ -171,6 +173,7 @@ type Props = {
   canUse: boolean;
   canConfirm: boolean;
   access: ModuleAccess;
+  demo?: boolean;
   canSeeUsage?: boolean;
   strictPrivacy?: boolean;
   initialChats: Chat[];
@@ -184,6 +187,7 @@ export default function AssistProvider({
   canUse,
   canConfirm,
   access,
+  demo = false,
   canSeeUsage = false,
   strictPrivacy = false,
   initialChats,
@@ -403,6 +407,7 @@ export default function AssistProvider({
     canUse,
     canConfirm,
     access,
+    demo,
     canSeeUsage,
     strictPrivacy,
     notify,
