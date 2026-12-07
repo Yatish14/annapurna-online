@@ -141,16 +141,44 @@ test("demo login is locked on Users & roles and My account, including server act
   });
   await expect(page.getByText("The demo login can't be changed or removed")).toBeVisible();
 
-  // 2. Owner sees Demo login with no action buttons on Users & roles, and server actions refuse tampered IDs
+  // 2. Owner sees Demo login with only Edit access (no Reset password or Remove), and server actions block Printouts write, reset, and remove
   const ownerPage = await browser.newPage();
   await signIn(ownerPage, "owner");
   await ownerPage.goto("/admin/users");
 
   const demoRow = ownerPage.locator(".ap-user", { hasText: "Demo Visitor" });
-  await expect(demoRow).toContainText("Demo login · can't be changed");
-  await expect(demoRow.getByRole("button")).toHaveCount(0);
+  await expect(demoRow).toContainText("Demo login · password and removal locked");
+  await expect(demoRow.getByRole("button")).toHaveCount(1);
+  await expect(demoRow.getByRole("button", { name: "Edit access" })).toBeVisible();
 
-  // Tamper with Test Viewer's Reset password, Edit access, and Remove forms to target Demo Visitor
+  // Super admin can edit Expense Tracker access on the demo login; Printouts Read & write is disabled
+  await demoRow.getByRole("button", { name: "Edit access" }).click();
+  const demoModal = ownerPage.locator(".xp-modal");
+  await expect(demoModal.locator('input[name="print_access"][value="write"]')).toBeDisabled();
+  await demoModal.locator('.ap-access-mod:has-text("Expense Tracker") label.is-write').click();
+  await demoModal.getByRole("button", { name: "Save access" }).click();
+  await expect(ownerPage.getByText("Demo Visitor's access is saved")).toBeVisible();
+  await expect(demoRow.getByLabel("Demo Visitor's access")).toContainText("Read & write");
+
+  // Restore Expense Tracker back to Read only
+  await demoRow.getByRole("button", { name: "Edit access" }).click();
+  await ownerPage.locator('.xp-modal .ap-access-mod:has-text("Expense Tracker") label.is-read').click();
+  await ownerPage.locator(".xp-modal").getByRole("button", { name: "Save access" }).click();
+  await expect(ownerPage.getByText("Demo Visitor's access is saved")).toBeVisible();
+
+  // Tampering with Edit access on Demo Visitor to send print_access=write is refused on the server
+  await demoRow.getByRole("button", { name: "Edit access" }).click();
+  await ownerPage.locator(".xp-modal form").evaluate((form) => {
+    const input = form.querySelector<HTMLInputElement>('input[name="print_access"][value="write"]');
+    if (input) {
+      input.disabled = false;
+      input.checked = true;
+    }
+    (form as HTMLFormElement).requestSubmit();
+  });
+  await expect(ownerPage.getByText("The demo login can't have Read & write on Printouts: Printouts shows real orders.")).toBeVisible();
+
+  // Tamper with Test Viewer's Reset password and Remove forms to target Demo Visitor
   const viewerRow = ownerPage.locator(".ap-user", { hasText: "Test Viewer" });
   const resetControls = await viewerRow.getByRole("button", { name: "Reset password" }).getAttribute("aria-controls");
   const viewerId = Number(resetControls?.replace("reset-", ""));
@@ -160,17 +188,6 @@ test("demo login is locked on Users & roles and My account, including server act
   const resetForm = ownerPage.locator(`#reset-${viewerId}`);
   await resetForm.locator('input[name="password"]').fill("hacked1234");
   await resetForm.evaluate((form, id) => {
-    const input = form.querySelector<HTMLInputElement>('input[name="id"]');
-    if (input) input.value = String(id);
-    (form as HTMLFormElement).requestSubmit();
-  }, demoId);
-  await expect(ownerPage.getByText("The demo login can't be changed or removed")).toBeVisible();
-
-  // Edit access dialog tampered to Demo Visitor's id
-  await ownerPage.goto("/admin/users");
-  await ownerPage.locator(".ap-user", { hasText: "Test Viewer" }).getByRole("button", { name: "Edit access" }).click();
-  const dialogForm = ownerPage.locator(".xp-modal form");
-  await dialogForm.evaluate((form, id) => {
     const input = form.querySelector<HTMLInputElement>('input[name="id"]');
     if (input) input.value = String(id);
     (form as HTMLFormElement).requestSubmit();

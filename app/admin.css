@@ -492,6 +492,8 @@ button { font: inherit; }
 .ap-seg .is-read input:checked + span { color: #1d3f8f; }
 .ap-seg .is-none input:checked + span { color: var(--err); }
 .ap-seg input:focus-visible + span { outline: 2px solid var(--gold-500); outline-offset: 1px; }
+.ap-seg label:has(input:disabled) { cursor: not-allowed; opacity: .45; }
+.ap-seg label:has(input:disabled):hover span { color: var(--ink-soft); }
 .ap-access-hint { margin: 0; font-size: .76rem; font-weight: 600; color: var(--ink-soft); }
 .ap-access-pick.is-invalid .ap-access-mod { border-color: rgba(180,35,24,.35); }
 .ap-access-error {

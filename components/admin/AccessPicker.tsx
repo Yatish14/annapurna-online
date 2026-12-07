@@ -13,7 +13,7 @@ export const NONE_MESSAGE = "Give at least one module read or write access: a us
  * only · No access) and a line saying what the choice means. Sends print_access and expense_access with the form.
  * Both on "No access" can't be sent: a red message says why, and the form won't submit (the server refuses it too).
  */
-export default function AccessPicker({ defaultValue }: { defaultValue: ModuleAccess }) {
+export default function AccessPicker({ defaultValue, demo = false }: { defaultValue: ModuleAccess; demo?: boolean }) {
   const [access, setAccess] = useState(defaultValue);
   const ok = opensSomething(access);
   const id = useId();
@@ -37,24 +37,36 @@ export default function AccessPicker({ defaultValue }: { defaultValue: ModuleAcc
             </span>
           </div>
           <div className="ap-seg">
-            {ACCESS_LEVELS.map((level, j) => (
-              <label key={level} className={`is-${level}`}>
-                <input
-                  ref={i === 0 && j === 0 ? first : undefined}
-                  type="radio"
-                  name={`${m.key}_access`}
-                  value={level}
-                  checked={access[m.key] === level}
-                  onChange={() => setAccess((a) => ({ ...a, [m.key]: level }))}
-                />
-                <span>
-                  <Icon name={LEVEL_ICON[level]} size={14} />
-                  {ACCESS_LABELS[level]}
-                </span>
-              </label>
-            ))}
+            {ACCESS_LEVELS.map((level, j) => {
+              const blocked = demo && m.key === "print" && level === "write";
+              return (
+                <label
+                  key={level}
+                  className={`is-${level}`}
+                  title={blocked ? "Printouts shows real orders, so the demo login can't have Read & write here." : undefined}
+                >
+                  <input
+                    ref={i === 0 && j === 0 ? first : undefined}
+                    type="radio"
+                    name={`${m.key}_access`}
+                    value={level}
+                    disabled={blocked}
+                    checked={access[m.key] === level}
+                    onChange={() => setAccess((a) => ({ ...a, [m.key]: level }))}
+                  />
+                  <span>
+                    <Icon name={LEVEL_ICON[level]} size={14} />
+                    {ACCESS_LABELS[level]}
+                  </span>
+                </label>
+              );
+            })}
           </div>
-          <p className="ap-access-hint">{ACCESS_HINTS[access[m.key]]}</p>
+          <p className="ap-access-hint">
+            {demo && m.key === "print"
+              ? `${ACCESS_HINTS[access[m.key]]} · Printouts shows real orders, so Read & write is off.`
+              : ACCESS_HINTS[access[m.key]]}
+          </p>
         </div>
       ))}
       {!ok && (

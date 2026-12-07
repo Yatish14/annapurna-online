@@ -17,11 +17,13 @@ export default function AccessDialog({
   userId,
   name,
   access,
+  demo = false,
   onClose,
 }: {
   userId: number;
   name: string;
   access: ModuleAccess;
+  demo?: boolean;
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -61,7 +63,7 @@ export default function AccessDialog({
             What {name.split(" ")[0]} can see and change in each module. It applies the next time they open a page; they
             stay signed in.
           </p>
-          <AccessPicker defaultValue={access} />
+          <AccessPicker defaultValue={access} demo={demo} />
           <div className="xp-modal-actions">
             <button type="button" className="ap-btn ap-btn-ghost" onClick={() => close.current()}>
               Cancel

@@ -12,6 +12,8 @@ type Props = {
   name: string;
   /** Their access now: "Edit access" opens a window with it (AccessDialog) */
   access: ModuleAccess;
+  /** The demo login can have its access edited (except Printouts write), but never password reset or removed */
+  demo?: boolean;
   /** The Remove button (a server form), shown after the others */
   children?: React.ReactNode;
 };
@@ -21,7 +23,7 @@ type Props = {
  * "Reset password" opens a small panel across the row (below the buttons) with the new password, Show, Save and
  * Cancel; Cancel or Esc closes it.
  */
-export default function UserActions({ userId, name, access, children }: Props) {
+export default function UserActions({ userId, name, access, demo = false, children }: Props) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [shown, setShown] = useState(false);
@@ -41,19 +43,21 @@ export default function UserActions({ userId, name, access, children }: Props) {
         <button type="button" className="ap-btn ap-btn-ghost ap-btn-sm" aria-haspopup="dialog" onClick={() => setEditing(true)}>
           <Icon name="shield" size={14} /> Edit access
         </button>
-        <button
-          type="button"
-          className={`ap-btn ap-btn-ghost ap-btn-sm${open ? " is-on" : ""}`}
-          aria-expanded={open}
-          aria-controls={`reset-${userId}`}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <Icon name="key" size={14} /> Reset password
-        </button>
-        {children}
+        {!demo && (
+          <button
+            type="button"
+            className={`ap-btn ap-btn-ghost ap-btn-sm${open ? " is-on" : ""}`}
+            aria-expanded={open}
+            aria-controls={`reset-${userId}`}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <Icon name="key" size={14} /> Reset password
+          </button>
+        )}
+        {!demo && children}
       </div>
 
-      {editing && <AccessDialog userId={userId} name={name} access={access} onClose={() => setEditing(false)} />}
+      {editing && <AccessDialog userId={userId} name={name} access={access} demo={demo} onClose={() => setEditing(false)} />}
 
       {open && (
         <form id={`reset-${userId}`} action={resetPasswordAction} className="ap-reset-panel">

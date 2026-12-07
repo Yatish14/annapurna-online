@@ -56,11 +56,11 @@ export async function updateAccessAction(formData: FormData) {
 
   const target = await getUser(Number(formData.get("id")));
   if (!target) redirect(withFlash(BACK, "not-found"));
-  // The demo login: its access, password and place stay as they are (2.2); the buttons aren't shown either
-  if (target.sample_only) redirect(withFlash(BACK, "demo-locked"));
   // The super admin always has full access
   if (target.role === "super_admin") redirect(withFlash(BACK, "user-protected"));
   const access = readAccess(formData);
+  // The demo login can change its Expense Tracker access (sample DB), but Printouts shows real orders so never write
+  if (target.sample_only && access.print === "write") redirect(withFlash(BACK, "demo-print-write"));
   const before = accessOf(target);
   if (before.print === access.print && before.expense === access.expense) redirect(withFlash(BACK, "access-unchanged"));
 

@@ -122,7 +122,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
                   <span className="ap-user-meta">
                     {u.last_login_ist ? `Last sign-in ${u.last_login_ist}` : "Never signed in"}
                     {" · "}
-                    {isSuper ? "Owner, can't be removed" : isDemo ? "Demo login · can't be changed" : `Added ${u.created_ist}${u.created_by ? ` by ${u.created_by}` : ""}`}
+                    {isSuper ? "Owner, can't be removed" : isDemo ? "Demo login · password and removal locked" : `Added ${u.created_ist}${u.created_by ? ` by ${u.created_by}` : ""}`}
                     {u.updated_ist && (
                       <>
                         {" · "}
@@ -132,17 +132,19 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
                     )}
                   </span>
 
-                  {!isSuper && !isDemo && (
-                    <UserActions userId={u.id} name={u.name} access={access}>
-                      <form action={deleteUserAction}>
-                        <input type="hidden" name="id" value={u.id} />
-                        <SubmitButton
-                          className="ap-btn ap-btn-danger ap-btn-sm"
-                          confirm={`Remove ${u.name}? They will be signed out and can no longer access the dashboard.`}
-                        >
-                          <Icon name="trash" size={14} /> Remove
-                        </SubmitButton>
-                      </form>
+                  {!isSuper && (
+                    <UserActions userId={u.id} name={u.name} access={access} demo={isDemo}>
+                      {!isDemo && (
+                        <form action={deleteUserAction}>
+                          <input type="hidden" name="id" value={u.id} />
+                          <SubmitButton
+                            className="ap-btn ap-btn-danger ap-btn-sm"
+                            confirm={`Remove ${u.name}? They will be signed out and can no longer access the dashboard.`}
+                          >
+                            <Icon name="trash" size={14} /> Remove
+                          </SubmitButton>
+                        </form>
+                      )}
                     </UserActions>
                   )}
                 </li>

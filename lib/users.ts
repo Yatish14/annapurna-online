@@ -81,12 +81,15 @@ export async function createUser(u: {
 }
 
 /**
- * Changes what a user can open and change. Never the super admin's (always full access). The change shows on their
- * next click: access is read from the database on every request, so they stay signed in.
+ * Changes what a user can open and change. Never the super admin's (always full access), and the demo login can
+ * never have Printouts write access (Printouts reads real orders). The change shows on their next click: access is
+ * read from the database on every request, so they stay signed in.
  */
 export async function setAccess(id: number, access: ModuleAccess): Promise<boolean> {
   const rows = await query(
-    `UPDATE users SET print_access = $2, expense_access = $3 WHERE id = $1 AND role <> 'super_admin' AND NOT sample_only RETURNING id`,
+    `UPDATE users SET print_access = $2, expense_access = $3
+     WHERE id = $1 AND role <> 'super_admin' AND (NOT sample_only OR $2 <> 'write')
+     RETURNING id`,
     [id, access.print, access.expense],
   );
   return rows.length > 0;

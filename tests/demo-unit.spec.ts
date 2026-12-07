@@ -42,19 +42,24 @@ test("demo login is hidden when SAMPLE_DATABASE_URL is unset or no sample_only u
   expect(await demoMobileForLogin()).toBeNull();
 });
 
-test("sample_only user cannot be given write access, made super_admin, edited, deleted or have password reset", async () => {
+test("sample_only user cannot have Printouts write access, be super_admin, or be edited/deleted/reset from the app", async () => {
   const [demo] = await query<{ id: number }>("SELECT id::int AS id FROM users WHERE mobile = '9999999999'");
 
-  // Database constraint rejects write access or super_admin role for sample_only users
+  // Database constraint rejects Printouts write access or super_admin role for sample_only users
   await expect(
-    query("UPDATE users SET expense_access = 'write' WHERE id = $1", [demo.id]),
+    query("UPDATE users SET print_access = 'write' WHERE id = $1", [demo.id]),
   ).rejects.toThrow();
   await expect(
     query("UPDATE users SET role = 'super_admin', print_access = 'write', expense_access = 'write' WHERE id = $1", [demo.id]),
   ).rejects.toThrow();
 
-  // App helpers refuse all modifications
-  expect(await setAccess(demo.id, { print: "read", expense: "none" })).toBe(false);
+  // Expense Tracker write access is allowed via SQL and setAccess, while Printouts write is still refused
+  await query("UPDATE users SET expense_access = 'write' WHERE id = $1", [demo.id]);
+  expect((await getUser(demo.id))?.expense_access).toBe("write");
+  expect(await setAccess(demo.id, { print: "write", expense: "read" })).toBe(false);
+  expect(await setAccess(demo.id, { print: "read", expense: "read" })).toBe(true);
+
+  // Password reset and deletion are still refused
   expect(await setPassword(demo.id, "scrypt:cc:dd", "Owner")).toBeNull();
   expect(await deleteUser(demo.id)).toBe(false);
 

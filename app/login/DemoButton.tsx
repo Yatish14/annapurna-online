@@ -37,7 +37,7 @@ export default function DemoButton({ mobile }: { mobile: string }) {
         <Icon name="rocket" size={18} />
         {busy ? "Opening the demo…" : "Try the demo"}
       </button>
-      <p className="ap-login-demo-note">Sample data, read only. Nothing you see is a real customer.</p>
+      <p className="ap-login-demo-note">Sample data. Nothing you see or change affects real customers.</p>
     </>
   );
 }
