@@ -1,6 +1,18 @@
 /** Rows per page on the paginated dashboard lists (print orders, activity) */
 export const PAGE_SIZE = 10;
 
+/** Bookings list (Expense Tracker): the "per page" choices on desktop and tablet, and the batch size on phones */
+export const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
+export const DEFAULT_PER_PAGE = 25;
+/** Remembers the bookings list's "per page" choice, so tabs, search and later visits keep it */
+export const PER_PAGE_COOKIE = "xp_per_page";
+
+/** A cookie or ?size=… value → one of the per-page choices (anything else is the default, 25) */
+export function parsePerPage(value: string | null | undefined): number {
+  const n = Number(value);
+  return PER_PAGE_OPTIONS.find((o) => o === n) ?? DEFAULT_PER_PAGE;
+}
+
 /** ?page=… → a page number from 1 (anything invalid is page 1) */
 export function parsePage(value: string | null): number {
   const n = Number(value);

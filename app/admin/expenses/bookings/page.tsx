@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import Flash from "@/components/admin/Flash";
 import Icon from "@/components/admin/Icon";
@@ -5,11 +6,13 @@ import LinkPending from "@/components/admin/LinkPending";
 import OrderSearch from "@/components/admin/OrderSearch";
 import PageHeader from "@/components/admin/PageHeader";
 import Pagination from "@/components/admin/Pagination";
+import PerPage from "@/components/admin/PerPage";
 import TripCard from "@/components/expenses/TripCard";
+import TripFeed from "@/components/expenses/TripFeed";
 import { can, requireUser } from "@/lib/auth";
 import { lock, LOCKED } from "@/lib/viewOnly";
 import { listTrips, tripCounts } from "@/lib/expenses/trips";
-import { pageCount, PAGE_SIZE } from "@/lib/pagination";
+import { pageCount, PER_PAGE_COOKIE, PER_PAGE_OPTIONS, parsePerPage } from "@/lib/pagination";
 import { readParams, type SearchParams } from "../../filters";
 import { parseTripView, TRIP_TABS, tripsHref } from "../views";
 
@@ -29,16 +32,20 @@ export default async function TripsPage({ searchParams }: { searchParams: Search
   const params = await readParams(searchParams);
   const { view, q } = parseTripView(params);
   let { page } = parseTripView(params);
+  // Bookings per page (desktop and tablet; the batch size on phones), as last chosen
+  const size = parsePerPage((await cookies()).get(PER_PAGE_COOKIE)?.value);
 
-  const [counts, first] = await Promise.all([tripCounts(), listTrips(view, { search: q, page, pageSize: PAGE_SIZE })]);
+  const [counts, first] = await Promise.all([tripCounts(), listTrips(view, { search: q, page, pageSize: size })]);
   let { trips } = first;
   const { total } = first;
-  const totalPages = pageCount(total);
+  const totalPages = pageCount(total, size);
   if (trips.length === 0 && total > 0 && page > totalPages) {
     page = totalPages;
-    trips = (await listTrips(view, { search: q, page, pageSize: PAGE_SIZE })).trips;
+    trips = (await listTrips(view, { search: q, page, pageSize: size })).trips;
   }
-  const from = (page - 1) * PAGE_SIZE + 1;
+  const from = (page - 1) * size + 1;
+  // Another size goes to the page that still has the first booking shown now
+  const sizes = PER_PAGE_OPTIONS.map((n) => ({ size: n, href: tripsHref(view, { q, page: Math.floor((from - 1) / n) + 1 }) }));
 
   return (
     <main className="ap-page">
@@ -96,19 +103,28 @@ export default async function TripsPage({ searchParams }: { searchParams: Search
             <p>{q ? `No bookings match “${q}”. Try the booking number (like VB-0004), a name or a mobile number.` : EMPTY[view]}</p>
           </div>
         ) : (
-          <div className="ap-list">
-            {trips.map((t) => (
-              <TripCard key={t.id} trip={t} />
-            ))}
-          </div>
+          <>
+            {/* Desktop and tablet: where you are in the list and how many to a page on the left, the page numbers on
+                the right (admin-mobile.css hides the whole row on phones, which scroll on instead) */}
+            <div className="xp-listbar">
+              <span className="ap-muted">
+                Showing <b>{from}</b>–<b>{from + trips.length - 1}</b> of <b>{total}</b> {total === 1 ? "booking" : "bookings"}
+              </span>
+              <PerPage value={size} options={sizes} label="Bookings per page" />
+              <Pagination page={page} totalPages={totalPages} href={(n) => tripsHref(view, { q, page: n })} />
+            </div>
+            {/* Phones load the next bookings as you scroll; a new tab, search, page or size starts it again */}
+            <TripFeed
+              key={`${view}|${q}|${page}|${size}`}
+              items={trips.map((t) => ({ id: t.id, card: <TripCard trip={t} /> }))}
+              view={view}
+              q={q}
+              page={page}
+              size={size}
+              total={total}
+            />
+          </>
         )}
-
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          href={(n) => tripsHref(view, { q, page: n })}
-          summary={`Showing ${from}–${from + trips.length - 1} of ${total} bookings`}
-        />
       </section>
     </main>
   );

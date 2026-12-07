@@ -145,6 +145,8 @@
   .ap-pagehead .ap-eyebrow, .xp-editablehead .ap-eyebrow { color: var(--gold-300); }
   .ap-pagehead p, .xp-editablehead .xp-headsub { color: rgba(255,255,255,.68); font-size: .86rem; }
   .ap-pagehead .ap-link { color: var(--gold-300); }
+  /* A loading page's header button (components/admin/Skeleton.tsx): a light bar on the navy */
+  :is(.ap-pagehead, .xp-editablehead) .sk { --sk-a: rgba(255,255,255,.16); --sk-b: rgba(255,255,255,.32); }
   /* The pencil next to a vehicle's or driver's name */
   .xp-editablehead .xp-editbtn { color: rgba(255,255,255,.8); border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.08); }
 
@@ -462,6 +464,19 @@
   /* "Created by" and the "Open booking" button: the whole card opens it */
   .xp-trip .ap-card-foot { display: none; }
 
+  /* The list scrolls on (components/expenses/TripFeed.tsx): no "Showing 1–25 of 31", no per-page menu, no page numbers */
+  .xp-listbar { display: none; }
+  /* A skeleton booking (components/admin/Skeleton.tsx): the date tile's three lines, spaced like the real ones */
+  .sk-card .xp-datetile { padding: 10px 0 9px; }
+  .sk-card .xp-datetile .sk + .sk { margin-top: 5px; }
+  .sk-card .xp-tripamt { gap: 6px; }
+  /* Under the list: "That's all 31 bookings", or that the next ones didn't load (with Try again) */
+  .xp-feednote {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 16px 0 4px;
+    font-size: .8rem; font-weight: 600; color: var(--ink-soft); text-align: center;
+  }
+  .xp-feednote.is-error { color: var(--err); }
+
   /* ---------- M7: the booking form, one step at a time (components/expenses/TripForm.tsx) ---------- */
   /* Where you are: "Step 2 of 4: Vehicle & dates", and a bar per step (gold up to this one) */
   .xp-steps {
@@ -627,6 +642,7 @@
   /* My account: the profile as a row (avatar beside the name), not a tall centred card */
   .ap-profile { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 2px 14px; padding: 16px; text-align: left; }
   .ap-profile .ap-avatar-lg { grid-row: span 3; width: 60px; height: 60px; font-size: 1.15rem; }
+  .ap-profile .sk.ap-avatar-lg { width: 60px; height: 60px; }
   .ap-profile strong { margin-top: 0; font-size: 1.2rem; }
 
   /* ---------- M6: one booking ---------- */

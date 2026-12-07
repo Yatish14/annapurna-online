@@ -560,6 +560,97 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .ap-pgbtn.is-current { background: var(--navy-900); color: #fff; box-shadow: 0 6px 14px -8px rgba(10,24,56,.7); }
 .ap-pgbtn .ap-link-spinner { margin: 0; }
 .ap-page-gap { min-width: 22px; text-align: center; color: var(--ink-soft); font-weight: 700; letter-spacing: .1em; }
+/* Page numbers on their own (the list says "Showing 1–25 of 31" above it): centred */
+.ap-pagination.is-bare { justify-content: center; }
+
+/* Above a list (Expense Tracker bookings): "Showing 1–25 of 31 bookings" and, beside it, how many to a page */
+.xp-listbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+.xp-listbar > .ap-muted { font-size: .84rem; }
+.xp-listbar > .ap-muted b { font-weight: 800; color: var(--ink); }
+/* The page numbers in that row, pushed to the right (not the usual row under a list, with its line above) */
+.xp-listbar > .ap-pagination { margin: 0 0 0 auto; padding: 0; border: 0; }
+/* "25 per page ⌄" (components/admin/PerPage.tsx) */
+.ap-perpage { position: relative; }
+.ap-perpage-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px 0 14px; border-radius: 999px;
+  border: 1px solid rgba(16,26,51,.12); background: var(--surface); box-shadow: 0 1px 2px rgba(10,24,56,.05);
+  font: inherit; font-size: .8rem; font-weight: 600; color: var(--ink-soft); cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.ap-perpage-btn b { font-weight: 800; color: var(--ink); }
+.ap-perpage-btn:hover { background: var(--ivory); border-color: rgba(16,26,51,.22); }
+.ap-perpage-btn:focus-visible, .ap-perpage-btn[aria-expanded="true"] { outline: none; border-color: var(--gold-500); box-shadow: 0 0 0 3px rgba(201,162,74,.2); }
+.ap-perpage-btn .ap-link-spinner { margin: 0 2px; color: var(--gold-600); }
+.ap-perpage-chevron { color: var(--gold-600); transform: rotate(90deg); transition: transform .15s; }
+.ap-perpage-btn[aria-expanded="true"] .ap-perpage-chevron { transform: rotate(-90deg); }
+.ap-perpage-menu {
+  position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: 184px; padding: 6px; display: grid; gap: 2px;
+  border-radius: 14px; background: var(--surface); border: 1px solid rgba(16,26,51,.12); box-shadow: 0 18px 40px -16px rgba(10,24,56,.45);
+  animation: ap-perpage-in .14s ease-out;
+}
+@keyframes ap-perpage-in { from { opacity: 0; transform: translateY(-4px); } }
+.ap-perpage-title { margin: 0; padding: 6px 10px; font-size: .64rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-600); }
+.ap-perpage-menu button {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px;
+  background: none; font: inherit; font-size: .88rem; font-weight: 700; color: var(--ink); text-align: left; cursor: pointer;
+}
+.ap-perpage-menu button:hover, .ap-perpage-menu button:focus-visible { background: #fff6e0; outline: none; }
+.ap-perpage-menu button.is-selected { background: var(--ivory); color: var(--gold-600); }
+.ap-perpage-menu button svg { color: var(--gold-600); }
+/* ---------- Skeletons: grey stand-ins while a page loads (components/admin/Skeleton.tsx, each page's loading.tsx) ----------
+   A bar is one line of the text it stands in for (height in em), so a skeleton row is as tall as the real one. A light
+   band sweeps across. The colours are see-through navy, so bars show on white cards and ivory tiles alike. */
+.sk {
+  --sk-a: rgba(16,26,51,.075); --sk-b: rgba(16,26,51,.025);
+  display: inline-block; vertical-align: middle; width: 60%; max-width: 100%; height: .8em; border-radius: 6px;
+  background: linear-gradient(90deg, var(--sk-a) 35%, var(--sk-b) 50%, var(--sk-a) 65%) 0 0 / 300% 100%;
+  animation: sk-shimmer 1.3s ease-in-out infinite;
+}
+.sk.is-round { border-radius: 999px; }
+.sk.is-block { display: block; }
+@keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+/* Lines of a paragraph */
+.sk-line + .sk-line { margin-top: .55em; }
+/* On navy (tiles, cards and the phone header that are dark): light bars */
+.sk-dark .sk, .sk.is-light { --sk-a: rgba(255,255,255,.16); --sk-b: rgba(255,255,255,.32); }
+/* Skeleton cards and chips: nothing to press or hover */
+.sk-page .ap-card, .sk-card, .sk-page .ap-tile, .sk-tab { pointer-events: none; }
+.sk-card.ap-card, .sk-card.xp-trip { border-left-color: var(--line); }
+.sk-tab.is-active .sk { --sk-a: rgba(255,255,255,.22); --sk-b: rgba(255,255,255,.4); }
+.sk-tab.is-active { background: var(--navy-900); }
+.sk-tab .ap-count { min-width: 24px; }
+/* An input's empty box: as tall as a real input (font, padding and border of .ap-field input) */
+.sk-input {
+  display: flex; align-items: center; font-size: .98rem; height: calc(1.5em + 24px); padding: 0 14px;
+  border-radius: 12px; border: 1px solid rgba(16,26,51,.12); background: var(--surface);
+}
+.sk-input.is-tall { height: 96px; align-items: flex-start; padding-top: 14px; }
+.sk-gap { height: 12px; }
+/* The QR code's square, on the poster's white card (so dark bars again) */
+.sk.sk-qr { display: block; height: auto; aspect-ratio: 1; border-radius: 12px; --sk-a: rgba(16,26,51,.08); --sk-b: rgba(16,26,51,.03); }
+.ap-poster.sk-dark { display: grid; justify-items: center; gap: 4px; }
+.ap-poster.sk-dark .ap-poster-lead { width: min(26em, 100%); }
+.ap-poster.sk-dark .ap-poster-steps, .ap-poster.sk-dark .ap-poster-qr { width: min(340px, 100%); }
+.ap-poster.sk-dark .ap-poster-steps { width: 100%; }
+/* Avatars: their size comes from the avatar classes (smaller on phones), not the bar's */
+.sk.ap-avatar { width: 40px; height: 40px; }
+.sk.ap-avatar-lg { width: 76px; height: 76px; }
+/* Icons and chips that are boxes in the real page */
+.ap-tile-icon .sk { border-radius: 12px; }
+.sk-page .ap-tile-icon { margin-bottom: 10px; }
+.ap-datechip .sk { display: block; margin: 2px auto; }
+.sk-page .ap-row .ap-row-main strong, .sk-page .ap-row .ap-row-main span { display: block; }
+.xp-steps button:disabled { cursor: default; }
+/* Annapurna Assist loading (app/admin/assistant/loading.tsx): chat titles, your messages (navy bubbles: light bars),
+   the answers' lines, and the send button at the message box's right */
+.sk-histitem { margin: 14px 8px; }
+.sk-bubble .sk { --sk-a: rgba(255,255,255,.2); --sk-b: rgba(255,255,255,.38); max-width: 50vw; }
+.sk-msgbody { display: block; padding-top: 6px; }
+.sk-inputbar { display: flex; justify-content: flex-end; }
+/* Page number buttons, on the right of the row above a list */
+.sk-pages { display: flex; gap: 5px; margin-left: auto; }
+.sk-pages .sk { border-radius: 12px; }
 @media (max-width: 560px) {
   .ap-pagination { justify-content: center; }
   .ap-pagination > .ap-muted { width: 100%; text-align: center; }

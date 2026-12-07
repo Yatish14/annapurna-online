@@ -7,8 +7,8 @@ type Props = {
   totalPages: number;
   /** URL of a page number (keeps the list's other filters) */
   href: (page: number) => string;
-  /** e.g. "Page 3 of 12 · 118 orders" */
-  summary: string;
+  /** e.g. "Page 3 of 12 · 118 orders"; left out when the list shows it elsewhere (the buttons are then centred) */
+  summary?: string;
   /** false: stay where you are on the page (for a list in the middle of a page) */
   scroll?: boolean;
 };
@@ -54,8 +54,8 @@ function Buttons({
 export default function Pagination({ page, totalPages, href, summary, scroll }: Props) {
   if (totalPages <= 1) return null;
   return (
-    <nav className="ap-pagination" aria-label="Pages">
-      <span className="ap-muted">{summary}</span>
+    <nav className={`ap-pagination ${summary ? "" : "is-bare"}`} aria-label="Pages">
+      {summary && <span className="ap-muted">{summary}</span>}
       <Buttons items={pageItems(page, totalPages, 1)} page={page} href={href} className="ap-pages is-wide" scroll={scroll} />
       <Buttons items={pageItems(page, totalPages, 0)} page={page} href={href} className="ap-pages is-narrow" scroll={scroll} />
     </nav>
