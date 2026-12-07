@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/auth";
+import { can, currentUser } from "@/lib/auth";
 import { getFileLocation } from "@/lib/print/orders";
 import { readStoredFile } from "@/lib/print/storage";
 
@@ -7,7 +7,10 @@ import { readStoredFile } from "@/lib/print/storage";
  * ?download=1 saves it instead of showing it in the browser.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await currentUser())) return new Response("Please sign in to the dashboard.", { status: 401 });
+  const user = await currentUser();
+  if (!user) return new Response("Please sign in to the dashboard.", { status: 401 });
+  // Customers' files: only for someone who can open Printouts
+  if (!can(user, "viewPrints")) return new Response("Your access doesn't include Printouts.", { status: 403 });
 
   const file = await getFileLocation(Number((await params).id));
   if (!file) return new Response("File not found.", { status: 404 });

@@ -223,19 +223,25 @@ Records the shop's own vehicle bookings and what each one earned and cost. Separ
 
 ## Users & roles
 
-| Role | Who | Can do |
+There is one **super admin** (the owner, created with `npm run super-admin -- create`): everything in every module, and the only one who can open **Users & roles** to add users, change their access, reset passwords and remove users. Can't be removed.
+
+Everyone else is a **user** with their own access to each module (`print_access` and `expense_access` on `users`; `lib/access.ts`):
+
+| Access | Printouts | Expense Tracker |
 |---|---|---|
-| **Super admin** | The owner. There is exactly one, created with `npm run super-admin -- create`. | Everything. Only role that can add admins/viewers and reset their passwords. Can't be removed. |
-| **Admin** | Added by the super admin | Print orders, mark them collected, pause uploads. Everything in the Expense Tracker. Mark as booked, reject, cancel, resend messages. Can remove other users, but not the super admin or themselves. |
-| **Viewer** | Added by the super admin | Read-only: print orders (can open files), Expense Tracker pages, car overview, bookings and calendar. Sees the same buttons as an admin, greyed out: pressing one shows a short message saying why. The server still refuses any change. |
+| **Read & write** | Print orders, mark them collected, pause uploads, delete files; Printout → Activity | Everything: bookings, payments, fuel, costs, vehicles and drivers; drafts in Annapurna Assist; Expense Tracker → Activity |
+| **Read only** | Orders and files, the QR poster | Every page and PDF; Annapurna Assist answers but makes no drafts |
+| **No access** | Hidden from the sidebar and tab bar; its pages send them to one they can open | Same |
+
+Both modules can't be **No access** (the form and a database check refuse it). Permissions in `lib/auth.ts` are functions of the role and access; Annapurna Assist is offered only the tools for what the person can open (`lib/assistant/access.ts`). Old scripts and tests that still insert `admin`/`viewer` work: a database trigger turns them into a user with read & write or read-only access to both.
 
 **Toasts:** every action's result (booking created, payment recorded, nothing changed, an error…), signing in and out, and view-only messages show as a toast at the top right that slides in and out: green for done, amber for a warning, red for an error. Actions redirect with `?flash=…` as before; `components/admin/Flash.tsx` holds the messages and shows them through `components/Toaster.tsx`, then takes `flash` out of the address so a refresh doesn't repeat it. Mistakes inside a form (a wrong password, a missing field) still show in the form.
 
-Nothing is hidden from a role: what it can't use stays visible but **locked** (greyed out), and says why when pressed, including the Activity and Users & roles menu items for viewers and the super-admin-only buttons (add user, reset password) for admins. It's one mechanism: `lock(...)` in `lib/viewOnly.ts` marks a button, link or form, and `components/admin/ViewOnlyGuard.tsx` stops it and shows the message.
+Within a module someone can open, nothing is hidden: what their access can't use stays visible but **locked** (greyed out), and says why when pressed, including the module's Activity menu item with read-only access and the Users & roles menu item for everyone but the super admin. It's one mechanism: `lock(...)` in `lib/viewOnly.ts` marks a button, link or form, and `components/admin/ViewOnlyGuard.tsx` stops it and shows the message.
 
 - **Signing in:** everyone signs in at `/login` with their mobile number and password.
 - **Where users are stored:** everyone, including the super admin, is in the `users` table, with passwords stored as scrypt hashes.
-- **Database protection:** the database itself refuses to delete the super admin, change their role, or add a second super admin.
+- **Database protection:** the database itself refuses to delete the super admin, change their role, or add a second super admin, and refuses a user with no access to either module.
 - **Your own password:** anyone can change it under **My account** (click your name at the bottom of the sidebar).
 - **Removing a user or resetting a password:** the user is signed out immediately.
 - **Who changed what:** bookings and users record who last changed them and when (`updated_by`, `updated_at`), and the **Activity** page keeps the full history, including deletions and new WhatsApp enquiries (`activity_log` table).

@@ -663,4 +663,7 @@
   .xp-fleettab-icon svg { width: 15px; height: 15px; }
   .xp-fleettab-text strong { font-size: .86rem; }
   .xp-fleettab-count { min-width: 24px; height: 24px; border-radius: 12px; font-size: .7rem; }
+  /* Users & roles: the access switch's words only, so "Read & write" fits */
+  .ap-seg svg { display: none; }
+  .ap-seg span { font-size: .72rem; }
 }

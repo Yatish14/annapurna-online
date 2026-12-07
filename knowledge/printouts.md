@@ -57,6 +57,6 @@ Customers' files are stored privately: only signed-in dashboard users can open t
 
 To print the poster for the counter, open **Printout → QR poster** ("Counter QR code") and press **Print poster**. To save just the QR code as an image, press **Download QR**. The code holds a short link that opens the customer print page. It is a plain code so that old and cheap phone cameras can read it. Phones show the link and wait for a tap before opening it.
 
-## Viewers and printouts
+## Read-only access to printouts
 
-Viewers can open **Printout → Orders** and **Printout → QR poster**, search orders and open customers' files (**Open**, or **Download** for Word, Excel and similar files). They can't print, mark orders collected, undo collected, pause or resume uploads, or delete files. Those buttons show greyed out, and the Orders page shows a "View only" note; pressing a button explains that printing and marking orders is for admins. Viewers also can't open **Printout → Activity**.
+Users with **Read only** access to Printouts can open **Printout → Orders** and **Printout → QR poster**, search orders and open customers' files (**Open**, or **Download** for Word, Excel and similar files). They can't print, mark orders collected, undo collected, pause or resume uploads, or delete files. Those buttons show greyed out, and the Orders page shows a "View only" note; pressing a button explains that their access to Printouts is read only. They also can't open **Printout → Activity**. Users with **No access** to Printouts don't see the Printout menu at all.

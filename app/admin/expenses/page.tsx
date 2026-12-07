@@ -46,7 +46,7 @@ function TripLine({ t, extra }: { t: Trip; extra?: React.ReactNode }) {
 }
 
 export default async function ExpensesOverview({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const params = await readParams(searchParams);
   const month = parseMonth(params);
   const thisMonth = todayIST().slice(0, 7);

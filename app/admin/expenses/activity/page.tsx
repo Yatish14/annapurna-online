@@ -7,7 +7,7 @@ import { readParams, type SearchParams } from "../../filters";
 export const metadata = { title: "Expense Tracker activity" };
 
 export default async function ExpensesActivityPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireUser("viewActivity");
+  await requireUser("viewExpenseActivity");
   const params = await readParams(searchParams);
 
   return (

@@ -8,6 +8,7 @@ import { historyFor } from "@/lib/assistant/history";
 import { PhoneBook } from "@/lib/assistant/phones";
 import { DAILY_LIMIT, MAX_LENGTH } from "@/lib/assistant/limits";
 import { MAIN_MODEL, USE_FAKE } from "@/lib/assistant/model";
+import { accessNotes, toolsFor } from "@/lib/assistant/access";
 import { systemPrompt } from "@/lib/assistant/prompt";
 import { logRequest, type Outcome, UsageRecorder } from "@/lib/assistant/requestLog";
 import { titleFrom } from "@/lib/assistant/suggestions";
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   // 1. Who is asking? Same check as the dashboard pages, but an API answers with a status code instead of a redirect.
   const user = await currentUser();
   if (!user) return Response.json({ error: "Please sign in to the dashboard." }, { status: 401 });
-  if (!can(user, "useAssistant")) return Response.json({ error: "Your role can view the assistant, not ask it." }, { status: 403 });
+  if (!can(user, "useAssistant")) return Response.json({ error: "Your access doesn't include Annapurna Assist." }, { status: 403 });
 
   // 2. What are they asking, in which chat? Never trust the browser: check the body is what we expect.
   const body = await request.json().catch(() => null);
@@ -141,7 +142,10 @@ export async function POST(request: Request) {
   let pieces: AsyncIterator<StreamEvent>;
   let first: IteratorResult<StreamEvent>;
   try {
-    const messages = [new SystemMessage(systemPrompt({ firstName: user.name.split(" ")[0], leftOut: left, spokenIn })), ...history, new HumanMessage(message)];
+    // The super admin has everything; for anyone else the prompt says what they can't open or change (1.5)
+    const notes = user.role === "super_admin" ? undefined : accessNotes(user.access);
+    const prompt = systemPrompt({ firstName: user.name.split(" ")[0], leftOut: left, spokenIn, access: notes });
+    const messages = [new SystemMessage(prompt), ...history, new HumanMessage(message)];
     // Two stream modes at once: the answer's words ("messages") and each step's results ("updates", for the chips)
     // recursionLimit: the hard stop for the whole run (lib/assistant/graph.ts explains both limits)
     const stream = await graph.stream(
@@ -152,7 +156,8 @@ export async function POST(request: Request) {
         recursionLimit: RECURSION_LIMIT,
         // Who is asking, from the session: tools that keep something for the admin (draft_booking) read it here.
         // bookingSoFar: the booking the previous answer couldn't draft yet, from this admin's own chat (history.ts)
-        configurable: { userId: user.id, bookingSoFar },
+        // tools: only the ones their access allows (lib/assistant/access.ts); the graph offers and runs no others
+        configurable: { userId: user.id, bookingSoFar, tools: user.role === "super_admin" ? undefined : toolsFor(user.access) },
         // Every model call in the graph reports its tokens to the usage log (8.1)
         callbacks: [recorder],
       },

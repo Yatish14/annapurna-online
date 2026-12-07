@@ -1,3 +1,4 @@
+import type { ModuleAccess } from "./access";
 import type { Role } from "./config";
 import { dbErrorCode, query } from "./db";
 
@@ -6,6 +7,9 @@ export type UserRow = {
   mobile: string;
   name: string;
   role: Role;
+  /** Printouts and Expense Tracker access (lib/access.ts) */
+  print_access: ModuleAccess["print"];
+  expense_access: ModuleAccess["expense"];
   password_hash: string;
   session_version: number;
   created_by: string | null;
@@ -16,7 +20,7 @@ export type UserRow = {
 };
 
 const COLUMNS = `
-  id::int AS id, mobile, name, role, password_hash, session_version, created_by, updated_by,
+  id::int AS id, mobile, name, role, print_access, expense_access, password_hash, session_version, created_by, updated_by,
   to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY') AS created_ist,
   to_char(updated_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY') AS updated_ist,
   to_char(last_login_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY, HH12:MI AM') AS last_login_ist`;
@@ -31,13 +35,16 @@ export async function getUser(id: number): Promise<UserRow | null> {
   return row ?? null;
 }
 
-/** Super admin first, then admins, then viewers */
+/** The super admin first, then everyone else by name */
 export async function listUsers(): Promise<UserRow[]> {
-  return query<UserRow>(
-    `SELECT ${COLUMNS} FROM users
-     ORDER BY CASE role WHEN 'super_admin' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, name`,
-  );
+  return query<UserRow>(`SELECT ${COLUMNS} FROM users ORDER BY role <> 'super_admin', name`);
 }
+
+/** A user's access as one object */
+export const accessOf = (u: Pick<UserRow, "print_access" | "expense_access">): ModuleAccess => ({
+  print: u.print_access,
+  expense: u.expense_access,
+});
 
 /** The owner (the super admin): the customer on an own-use booking, by their name and mobile number */
 export async function getOwner(): Promise<{ name: string; mobile: string } | null> {
@@ -53,20 +60,33 @@ export async function hasSuperAdmin(): Promise<boolean> {
 export async function createUser(u: {
   name: string;
   mobile: string;
-  role: "admin" | "viewer";
+  access: ModuleAccess;
   passwordHash: string;
   createdBy: string;
 }): Promise<"created" | "exists"> {
   try {
     await query(
-      `INSERT INTO users (name, mobile, role, password_hash, created_by) VALUES ($1, $2, $3, $4, $5)`,
-      [u.name, u.mobile, u.role, u.passwordHash, u.createdBy],
+      `INSERT INTO users (name, mobile, role, print_access, expense_access, password_hash, created_by)
+       VALUES ($1, $2, 'user', $3, $4, $5, $6)`,
+      [u.name, u.mobile, u.access.print, u.access.expense, u.passwordHash, u.createdBy],
     );
     return "created";
   } catch (err) {
     if (dbErrorCode(err) === "23505") return "exists"; // mobile already used
     throw err;
   }
+}
+
+/**
+ * Changes what a user can open and change. Never the super admin's (always full access). The change shows on their
+ * next click: access is read from the database on every request, so they stay signed in.
+ */
+export async function setAccess(id: number, access: ModuleAccess): Promise<boolean> {
+  const rows = await query(
+    `UPDATE users SET print_access = $2, expense_access = $3 WHERE id = $1 AND role <> 'super_admin' RETURNING id`,
+    [id, access.print, access.expense],
+  );
+  return rows.length > 0;
 }
 
 /** Never deletes the super admin (the database refuses it as well) */

@@ -37,6 +37,15 @@ import { TOOLS } from "./tools";
  *   goes round past it, LangGraph stops the run with a GraphRecursionError, which the route explains.
  */
 
+/**
+ * The tools this run may use: the names in configurable.tools (the person's access, lib/assistant/access.ts), or all
+ * of them when none are given (the evals and tests, which run as a full-access admin)
+ */
+function allowedTools(config: RunnableConfig) {
+  const names = config.configurable?.tools as string[] | undefined;
+  return names ? TOOLS.filter((t) => names.includes(t.name)) : TOOLS;
+}
+
 /** Rounds of tools one question may use. Real questions so far needed 1 or 2 (a list, then one booking). */
 export const MAX_TOOL_ROUNDS = 4;
 
@@ -77,8 +86,9 @@ export function buildGraph(maxRounds = MAX_TOOL_ROUNDS, checkpointer?: BaseCheck
     // the real numbers; the tools step puts them back into the model's tool calls.
     const sent = new PhoneBook().maskMessages(state.messages);
     if (toolRounds(state.messages) < maxRounds) {
-      // bindTools: the tools' names, descriptions and inputs go with every request, so the model knows what it can ask for
-      const reply = await model().bindTools!(TOOLS).invoke(sent, config);
+      // bindTools: the tools' names, descriptions and inputs go with every request, so the model knows what it can ask for.
+      // Only this person's: a module they can't open has no tools here at all.
+      const reply = await model().bindTools!(allowedTools(config)).invoke(sent, config);
       return { messages: [reply] };
     }
     // Out of tool rounds: no tools offered, and a note saying so
@@ -103,6 +113,9 @@ export function buildGraph(maxRounds = MAX_TOOL_ROUNDS, checkpointer?: BaseCheck
    */
   const toolNode = new ToolNode(TOOLS);
   async function runTools(state: typeof MessagesAnnotation.State, config: RunnableConfig) {
+    // A model asking for a tool it wasn't offered (one outside this person's access) gets an error back instead of the
+    // data: a ToolNode of only their tools doesn't know it
+    const node = config.configurable?.tools ? new ToolNode(allowedTools(config)) : toolNode;
     // The model asked with labels ("[phone 1]"): the tools get the real numbers. The labels are worked out from the
     // same messages the model step masked, so they mean the same numbers.
     const book = PhoneBook.from(state.messages);
@@ -120,7 +133,7 @@ export function buildGraph(maxRounds = MAX_TOOL_ROUNDS, checkpointer?: BaseCheck
             }),
           ]
         : state.messages;
-    const out = (await toolNode.invoke({ messages: real }, config)) as { messages: BaseMessage[] };
+    const out = (await node.invoke({ messages: real }, config)) as { messages: BaseMessage[] };
     if (!isStrict()) return out;
     return {
       messages: out.messages.map((m) =>

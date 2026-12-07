@@ -25,7 +25,7 @@ function monthInfo(month: string) {
 }
 
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireUser();
+  await requireUser("viewExpenses");
   const params = await readParams(searchParams);
   const month = monthInfo(parseMonth(params));
   const today = todayIST();

@@ -10,6 +10,7 @@ import {
   renameChat as renameOnServer,
 } from "@/app/admin/assistant/actions";
 import { useToast } from "@/components/Toaster";
+import type { ModuleAccess } from "@/lib/access";
 import { DAILY_LIMIT } from "@/lib/assistant/limits";
 import { titleFrom } from "@/lib/assistant/suggestions";
 import type { Card, Chat, Message, StreamEvent, ToolStep } from "@/lib/assistant/types";
@@ -114,18 +115,22 @@ export type Live = { chatId: string; messageId: string; running: ToolStep | null
 
 /** What a viewer is told when they press something their role can't use */
 export const VIEW_ONLY = {
-  ask: "Viewers can read Annapurna Assist but can't ask questions. Ask the super admin if you need access.",
-  newChat: "Viewers can't start new chats. Ask the super admin if you need access.",
-  deleteChat: "Viewers can't delete chats. Ask the super admin if you need access.",
-  renameChat: "Viewers can't rename chats. Ask the super admin if you need access.",
-  draft: "Viewers can't confirm or cancel drafts. Ask the super admin if you need access.",
-  form: "Viewers can't create or change bookings. Ask the super admin if you need access.",
+  ask: "Your access doesn't include asking Annapurna Assist. Ask the super admin if you need it.",
+  newChat: "Your access doesn't include starting chats. Ask the super admin if you need it.",
+  deleteChat: "Your access doesn't include deleting chats. Ask the super admin if you need it.",
+  renameChat: "Your access doesn't include renaming chats. Ask the super admin if you need it.",
+  draft: "Your access to the Expense Tracker is read only, so drafts can't be confirmed or cancelled. Ask the super admin if you need it.",
+  form: "Your access to the Expense Tracker is read only, so bookings can't be created or changed. Ask the super admin if you need it.",
 };
 
 type Store = {
   firstName: string;
-  /** Can ask, start chats and confirm drafts (admins). Everyone else sees the same page, view only. */
+  /** Can ask and keep chats (everyone with a module open: lib/auth.ts useAssistant) */
   canUse: boolean;
+  /** Can confirm or cancel drafts and open them in the form: read & write on the Expense Tracker */
+  canConfirm: boolean;
+  /** Their access per module, for the suggestions and the welcome text (lib/access.ts) */
+  access: ModuleAccess;
   /** Can open the usage page (the super admin, 8.3): a link shows in the full page's header */
   canSeeUsage: boolean;
   /** Privacy-first mode is on (Step 9): the note under the chat box says what is and isn't sent to Google */
@@ -164,6 +169,8 @@ export function useAssist(): Store {
 type Props = {
   firstName: string;
   canUse: boolean;
+  canConfirm: boolean;
+  access: ModuleAccess;
   canSeeUsage?: boolean;
   strictPrivacy?: boolean;
   initialChats: Chat[];
@@ -172,7 +179,17 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default function AssistProvider({ firstName, canUse, canSeeUsage = false, strictPrivacy = false, initialChats, askedToday, children }: Props) {
+export default function AssistProvider({
+  firstName,
+  canUse,
+  canConfirm,
+  access,
+  canSeeUsage = false,
+  strictPrivacy = false,
+  initialChats,
+  askedToday,
+  children,
+}: Props) {
   // The empty chat's id is random, different on the server and in the browser, but it never shows in the page
   const [chats, setChats] = useState<Chat[]>(() => [emptyChat(), ...initialChats]);
   const [live, setLive] = useState<Live | null>(null);
@@ -287,7 +304,7 @@ export default function AssistProvider({ firstName, canUse, canSeeUsage = false,
     action: (id: string) => Promise<DraftActionResult>,
     done: (r: Extract<DraftActionResult, { ok: true }>) => Partial<DraftCard>,
   ) {
-    if (!canUse) return notify(VIEW_ONLY.draft);
+    if (!canConfirm) return notify(VIEW_ONLY.draft);
     if (settled.current.has(card.id)) return;
     settled.current.add(card.id);
     settleDraft(card.id, { saving: true });
@@ -384,6 +401,8 @@ export default function AssistProvider({ firstName, canUse, canSeeUsage = false,
   const store: Store = {
     firstName,
     canUse,
+    canConfirm,
+    access,
     canSeeUsage,
     strictPrivacy,
     notify,

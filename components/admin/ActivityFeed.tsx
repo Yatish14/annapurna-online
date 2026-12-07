@@ -53,6 +53,7 @@ const ACTIONS: Record<ActivityAction, { icon: IconName; tone: string; text: (tar
   "user.created": { icon: "userplus", tone: "gold", text: (t) => <>added <b>{t}</b></> },
   "user.deleted": { icon: "trash", tone: "red", text: (t) => <>removed <b>{t}</b></> },
   "user.password_reset": { icon: "key", tone: "gold", text: (t) => <>reset the password of <b>{t}</b></> },
+  "user.access_changed": { icon: "shield", tone: "gold", text: (t) => <>changed the access of <b>{t}</b></> },
   "user.password_changed": { icon: "key", tone: "navy", text: () => <>changed their own password</> },
 };
 

@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { homeFor } from "@/lib/access";
 import { authenticate, SESSION_COOKIE, setSessionCookie } from "@/lib/auth";
 
 export async function login(formData: FormData) {
@@ -19,8 +20,8 @@ export async function login(formData: FormData) {
   }
 
   await setSessionCookie(result.mobile, result.version);
-  // A welcome toast on the first page (components/admin/Flash.tsx)
-  redirect(`/admin/print?flash=welcome&ref=${encodeURIComponent(result.name.split(" ")[0])}`);
+  // The first module they can open, with a welcome toast (components/admin/Flash.tsx)
+  redirect(`${homeFor(result.access)}?flash=welcome&ref=${encodeURIComponent(result.name.split(" ")[0])}`);
 }
 
 export async function logout() {

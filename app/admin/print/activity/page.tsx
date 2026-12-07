@@ -7,7 +7,7 @@ import { readParams, type SearchParams } from "../../filters";
 export const metadata = { title: "Printout activity" };
 
 export default async function PrintActivityPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireUser("viewActivity");
+  await requireUser("viewPrintActivity");
   const params = await readParams(searchParams);
 
   return (

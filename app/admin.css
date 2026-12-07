@@ -391,33 +391,50 @@ button { font: inherit; }
 .ap-legend i.is-booked { background: linear-gradient(135deg, var(--gold-300), var(--gold-500)); border-color: var(--gold-500); }
 .ap-legend i.is-pending { border: 1.5px dashed var(--gold-500); background: #fffaf0; }
 
-/* ---------- Users & roles ---------- */
-.ap-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+/* ---------- Users & roles (app/admin/users/page.tsx) ---------- */
+/* The four cards: the super admin (navy), then what each access level means in a module, its icon in the level's colour */
+.ap-roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
 .ap-role-card { padding: 18px 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
-.ap-role-card.is-super_admin { background: linear-gradient(150deg, var(--navy-900), var(--navy-800)); color: #fff; border-color: transparent; }
+.ap-role-card.is-owner { background: linear-gradient(150deg, var(--navy-900), var(--navy-800)); color: #fff; border-color: transparent; }
 .ap-role-icon { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 10px; background: var(--ivory-2); color: var(--ink); }
-.ap-role-card.is-super_admin .ap-role-icon { background: linear-gradient(135deg, var(--gold-300), var(--gold-500)); color: var(--navy-950); }
-.ap-role-card.is-admin .ap-role-icon { background: #e3ecff; color: #1d3f8f; }
+.ap-role-card.is-owner .ap-role-icon { background: linear-gradient(135deg, var(--gold-300), var(--gold-500)); color: var(--navy-950); }
+.ap-role-card.is-write .ap-role-icon { background: var(--ok-bg); color: var(--ok); }
+.ap-role-card.is-read .ap-role-icon { background: #e3ecff; color: #1d3f8f; }
+.ap-role-card.is-none .ap-role-icon { background: #eef0f4; color: #5b6478; }
 .ap-role-card strong { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; }
 .ap-role-card ul { margin: 8px 0 0; padding-left: 18px; font-size: .84rem; color: var(--ink-soft); display: grid; gap: 3px; }
-.ap-role-card.is-super_admin ul { color: rgba(255,255,255,.75); }
+.ap-role-card.is-owner ul { color: rgba(255,255,255,.75); }
 
-.ap-grid-users { display: grid; grid-template-columns: 1fr 360px; gap: 22px; align-items: start; }
+/* The team: each person's name and number, a chip per module with their access, when they last signed in, and the
+   super admin's buttons (Edit access, Reset password, Remove) */
+.ap-grid-users { display: grid; grid-template-columns: 1fr 380px; gap: 22px; align-items: start; }
 .ap-users { list-style: none; margin: 0; padding: 0; }
 .ap-user {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "av main role" "av meta meta" "av act act";
-  gap: 4px 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "av main" "av access" "av meta" "av act";
+  gap: 6px 14px; padding: 16px 0; border-top: 1px solid var(--line);
 }
 .ap-user:first-child { border-top: 0; padding-top: 0; }
 .ap-user .ap-avatar { grid-area: av; align-self: start; }
 .ap-user-main { grid-area: main; display: grid; min-width: 0; }
-.ap-user-main strong { display: flex; align-items: center; gap: 8px; }
+.ap-user-main strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ap-user-main span { font-size: .84rem; color: var(--ink-soft); }
-.ap-user .ap-role { grid-area: role; }
+.ap-user-main strong .ap-role { font-size: .62rem; }
 .ap-user-meta { grid-area: meta; font-size: .76rem; color: var(--ink-soft); }
-.ap-user-actions { grid-area: act; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 6px; }
+.ap-user-actions { grid-area: act; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 4px; }
 .ap-user-actions form { margin: 0; }
-.ap-you { padding: 1px 7px; border-radius: 6px; background: var(--gold-200); color: var(--warn); font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+/* A module's access: green read & write, blue read only, grey and crossed out for no access; gold for the owner */
+.ap-user-access { grid-area: access; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ap-achip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 999px;
+  font-size: .76rem; font-weight: 600; white-space: nowrap;
+}
+.ap-achip b { font-weight: 800; }
+.ap-achip b::before { content: "·"; margin-right: 6px; font-weight: 600; opacity: .55; }
+.ap-achip.is-write { background: var(--ok-bg); color: var(--ok); }
+.ap-achip.is-read { background: #e8efff; color: #1d3f8f; }
+.ap-achip.is-none { background: #f1f2f6; color: #7a8296; }
+.ap-achip.is-none > span { text-decoration: line-through; text-decoration-color: rgba(122,130,150,.6); }
+.ap-achip.is-owner { background: linear-gradient(135deg, var(--gold-200), #f6e7bf); color: #6f5114; }
 /* Reset password (components/admin/UserActions.tsx): a panel across the user's row, under the buttons */
 .ap-user-actions .ap-btn.is-on { background: var(--ivory-2); border-color: rgba(16,26,51,.22); }
 .ap-reset-panel {
@@ -438,18 +455,51 @@ button { font: inherit; }
 @keyframes ap-reset-in { from { opacity: 0; transform: translateY(-4px); } }
 
 .ap-create { position: sticky; top: 24px; }
-.ap-rolepick { grid-template-columns: 1fr 1fr; }
-.ap-rolepick > span { grid-column: 1 / -1; }
-.ap-rolepick label { cursor: pointer; }
-.ap-rolepick input { position: absolute; opacity: 0; pointer-events: none; }
-.ap-rolepick label > span {
-  display: grid; gap: 2px; padding: 12px; border-radius: 14px; border: 1.5px solid rgba(16,26,51,.14);
-  color: var(--ink); transition: border-color .15s, background .15s;
+
+/* The access picker (components/admin/AccessPicker.tsx): a card per module, tinted by the choice, with a three-way
+   switch (Read & write · Read only · No access) and a line saying what it means. In the add-user form and the Edit
+   access window. */
+.ap-access-pick { display: grid; gap: 10px; }
+.ap-access-mod {
+  display: grid; gap: 10px; padding: 12px; border-radius: 16px; border: 1.5px solid rgba(16,26,51,.1);
+  background: var(--surface); transition: border-color .15s, background .15s;
 }
-.ap-rolepick label > span strong { font-size: .9rem; }
-.ap-rolepick label > span small { font-size: .74rem; font-weight: 600; color: var(--ink-soft); }
-.ap-rolepick input:checked + span { border-color: var(--gold-500); background: #fffaf0; box-shadow: 0 0 0 3px rgba(201,162,74,.18); }
-.ap-rolepick input:focus-visible + span { outline: 2px solid var(--navy-800); outline-offset: 2px; }
+.ap-access-mod.is-write { border-color: rgba(15,122,82,.32); background: #f6fbf8; }
+.ap-access-mod.is-read { border-color: rgba(29,63,143,.22); background: #f7f9ff; }
+.ap-access-mod.is-none { background: var(--ivory); }
+.ap-access-mod-head { display: flex; align-items: center; gap: 10px; }
+.ap-access-mod-icon {
+  flex-shrink: 0; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-800)); color: var(--gold-300); transition: background .15s;
+}
+.ap-access-mod.is-none .ap-access-mod-icon { background: #c3c8d4; color: #fff; }
+.ap-access-mod-text { display: grid; min-width: 0; }
+.ap-access-mod-text strong { font-size: .92rem; font-weight: 800; color: var(--ink); }
+.ap-access-mod-text small { font-size: .74rem; font-weight: 600; color: var(--ink-soft); }
+.ap-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 12px; background: var(--ivory-2); }
+.ap-seg label { position: relative; cursor: pointer; }
+/* The real radio stays under its button (not display: none), so the browser can point its own message at it */
+.ap-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.ap-seg span {
+  display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 6px 4px; border-radius: 9px;
+  font-size: .76rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s;
+}
+.ap-seg label:hover span { color: var(--ink); }
+.ap-seg input:checked + span { background: var(--surface); box-shadow: 0 1px 2px rgba(16,26,51,.12), 0 6px 12px -8px rgba(16,26,51,.3); }
+.ap-seg .is-write input:checked + span { color: var(--ok); }
+.ap-seg .is-read input:checked + span { color: #1d3f8f; }
+.ap-seg .is-none input:checked + span { color: var(--err); }
+.ap-seg input:focus-visible + span { outline: 2px solid var(--gold-500); outline-offset: 1px; }
+.ap-access-hint { margin: 0; font-size: .76rem; font-weight: 600; color: var(--ink-soft); }
+.ap-access-pick.is-invalid .ap-access-mod { border-color: rgba(180,35,24,.35); }
+.ap-access-error {
+  display: flex; align-items: flex-start; gap: 7px; margin: 0; padding: 9px 12px; border-radius: 12px;
+  background: var(--err-bg); color: var(--err); font-size: .8rem; font-weight: 700; line-height: 1.4;
+}
+.ap-access-error svg { flex-shrink: 0; margin-top: 1px; }
+/* Edit access: the window is a little wider than the add vehicle one */
+.ap-access-modal { width: min(480px, 100%); }
+.ap-access-modal .ap-access-pick { margin-bottom: 18px; }
 
 /* ---------- Activity ---------- */
 .ap-act-day + .ap-act-day { margin-top: 22px; }
@@ -721,6 +771,7 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 @media (max-width: 1180px) {
   .ap-tiles { grid-template-columns: repeat(2, 1fr); }
   .ap-grid-2, .ap-grid-users { grid-template-columns: 1fr; }
+  .ap-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ap-create { position: static; }
 }
 @media (max-width: 1000px) {
@@ -747,7 +798,6 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
   .ap-cal-day { min-height: 42px; padding: 4px; }
   .ap-cal-day small { display: none; }
   .ap-row-ref { display: none; }
-  .ap-user { grid-template-areas: "av main" "av role" "av meta" "av act"; grid-template-columns: auto minmax(0, 1fr); }
   .ap-pagehead-side { width: 100%; }
   .ap-pfile { grid-template-columns: auto minmax(0, 1fr); }
   .ap-pfile > .ap-pfile-actions, .ap-pfile > .ap-pfile-gone { grid-column: 1 / -1; justify-items: stretch; max-width: none; justify-self: stretch; }

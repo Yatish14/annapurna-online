@@ -1,62 +1,70 @@
+import AccessPicker from "@/components/admin/AccessPicker";
 import Flash from "@/components/admin/Flash";
-import Icon from "@/components/admin/Icon";
+import Icon, { type IconName } from "@/components/admin/Icon";
 import PageHeader from "@/components/admin/PageHeader";
 import SubmitButton from "@/components/admin/SubmitButton";
 import UserActions from "@/components/admin/UserActions";
 import MobileInput from "@/components/MobileInput";
-import { can, requireUser, ROLE_LABELS, type Role } from "@/lib/auth";
-import { LOCKED } from "@/lib/viewOnly";
+import { ACCESS_LABELS, MODULES, type Access } from "@/lib/access";
+import { requireUser } from "@/lib/auth";
 import { formatPhone, initials } from "@/lib/format";
-import { listUsers } from "@/lib/users";
+import { accessOf, listUsers } from "@/lib/users";
 import { readParams, type SearchParams } from "../filters";
 import { createUserAction, deleteUserAction } from "./actions";
 
 export const metadata = { title: "Users & roles" };
 
-const ROLE_INFO: { role: Role; icon: "crown" | "shield" | "eye"; points: string[] }[] = [
+/** The cards at the top: the super admin, then what each access level means in a module */
+const LEVELS: { tone: "owner" | Access; icon: IconName; title: string; points: string[] }[] = [
   {
-    role: "super_admin",
+    tone: "owner",
     icon: "crown",
-    points: ["Everything an admin can do", "Add admins and viewers", "Reset passwords", "Can't be removed"],
+    title: "Super admin",
+    points: ["Read & write on every module", "Adds users and sets their access", "Resets passwords", "Can't be removed"],
   },
   {
-    role: "admin",
-    icon: "shield",
-    points: [
-      "Print orders, mark them collected",
-      "Expense Tracker: bookings, payments, fuel, repairs",
-      "Remove users (not the super admin)",
-    ],
+    tone: "write",
+    icon: "edit",
+    title: "Read & write",
+    points: ["Sees and changes everything in the module", "Sees its activity log", "Assist can draft bookings and payments"],
   },
   {
-    role: "viewer",
+    tone: "read",
     icon: "eye",
-    points: ["See print orders and open files", "See Expense Tracker bookings and figures", "Can't change anything"],
+    title: "Read only",
+    points: ["Sees everything in the module", "Buttons are greyed out and say why", "Assist answers, never changes anything"],
+  },
+  {
+    tone: "none",
+    icon: "xcircle",
+    title: "No access",
+    points: ["The module is hidden from the menu", "Its pages can't be opened", "Assist won't look anything up in it"],
   },
 ];
 
+/** A new user starts read only on both: the safe choice, raised on purpose */
+const NEW_USER_ACCESS = { print: "read", expense: "read" } as const;
+
 export default async function UsersPage({ searchParams }: { searchParams: SearchParams }) {
+  // Super admin only (lib/auth.ts): everyone else's menu shows the link greyed out
   const me = await requireUser("viewUsers");
   const params = await readParams(searchParams);
   const users = await listUsers();
-  const canCreate = can(me, "createUsers");
-  const canDelete = can(me, "deleteUsers");
-  const canReset = can(me, "resetPasswords");
 
   return (
     <main className="ap-page">
-      <PageHeader title="Users & roles" subtitle="Who can sign in to this dashboard, and what they're allowed to do." />
+      <PageHeader title="Users & roles" subtitle="Who can sign in, and what each person can see and change in each module." />
       <Flash params={params} />
 
-      <section className="ap-roles">
-        {ROLE_INFO.map((r) => (
-          <div key={r.role} className={`ap-role-card is-${r.role}`}>
+      <section className="ap-roles" aria-label="Access levels">
+        {LEVELS.map((l) => (
+          <div key={l.tone} className={`ap-role-card is-${l.tone}`}>
             <span className="ap-role-icon">
-              <Icon name={r.icon} size={18} />
+              <Icon name={l.icon} size={18} />
             </span>
-            <strong>{ROLE_LABELS[r.role]}</strong>
+            <strong>{l.title}</strong>
             <ul>
-              {r.points.map((p) => (
+              {l.points.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
@@ -77,46 +85,61 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
             {users.map((u) => {
               const isMe = u.id === me.id;
               const isSuper = u.role === "super_admin";
-              // Shown to everyone who can open this page; greyed out (and says why) for those who can't use them
-              const showReset = !isSuper;
-              const showDelete = !isMe && !isSuper;
+              const access = accessOf(u);
               return (
-                <li key={u.id} className="ap-user">
+                <li key={u.id} className={`ap-user ${isSuper ? "is-owner" : ""}`}>
                   <span className={`ap-avatar ${isSuper ? "is-owner" : ""}`}>{initials(u.name)}</span>
                   <div className="ap-user-main">
                     <strong>
                       {u.name} {isMe && <span className="ap-you">You</span>}
+                      {isSuper && <span className="ap-role is-super_admin">Super admin</span>}
                     </strong>
                     <span>{formatPhone(u.mobile)}</span>
                   </div>
-                  <span className={`ap-role is-${u.role}`}>{ROLE_LABELS[u.role]}</span>
+
+                  {/* What they can do in each module: a chip per module, coloured by the level */}
+                  <div className="ap-user-access" aria-label={`${u.name}'s access`}>
+                    {isSuper ? (
+                      <span className="ap-achip is-owner">
+                        <Icon name="crown" size={13} />
+                        <span>Every module</span>
+                        <b>Full access</b>
+                      </span>
+                    ) : (
+                      MODULES.map((m) => (
+                        <span key={m.key} className={`ap-achip is-${access[m.key]}`}>
+                          <Icon name={m.icon} size={13} />
+                          <span>{m.label}</span>
+                          <b>{ACCESS_LABELS[access[m.key]]}</b>
+                        </span>
+                      ))
+                    )}
+                  </div>
+
                   <span className="ap-user-meta">
                     {u.last_login_ist ? `Last sign-in ${u.last_login_ist}` : "Never signed in"}
-                    <br />
-                    {isSuper ? "Owner · can't be removed" : `Added ${u.created_ist}${u.created_by ? ` by ${u.created_by}` : ""}`}
+                    {" · "}
+                    {isSuper ? "Owner, can't be removed" : `Added ${u.created_ist}${u.created_by ? ` by ${u.created_by}` : ""}`}
                     {u.updated_ist && (
                       <>
-                        <br />
+                        {" · "}
                         Password changed {u.updated_ist}
                         {u.updated_by ? ` by ${u.updated_by}` : ""}
                       </>
                     )}
                   </span>
 
-                  {(showReset || showDelete) && (
-                    <UserActions userId={u.id} name={u.name} showReset={showReset} resetLocked={!canReset && LOCKED.superAdmin}>
-                      {showDelete && (
-                        <form action={deleteUserAction}>
-                          <input type="hidden" name="id" value={u.id} />
-                          <SubmitButton
-                            locked={!canDelete && LOCKED.users}
-                            className="ap-btn ap-btn-danger ap-btn-sm"
-                            confirm={`Remove ${u.name}? They will be signed out and can no longer access the dashboard.`}
-                          >
-                            <Icon name="trash" size={14} /> Remove
-                          </SubmitButton>
-                        </form>
-                      )}
+                  {!isSuper && (
+                    <UserActions userId={u.id} name={u.name} access={access}>
+                      <form action={deleteUserAction}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <SubmitButton
+                          className="ap-btn ap-btn-danger ap-btn-sm"
+                          confirm={`Remove ${u.name}? They will be signed out and can no longer access the dashboard.`}
+                        >
+                          <Icon name="trash" size={14} /> Remove
+                        </SubmitButton>
+                      </form>
                     </UserActions>
                   )}
                 </li>
@@ -124,12 +147,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
             })}
           </ul>
 
-          {users.length === 1 && (
-            <p className="ap-empty-sm">
-              {canCreate ? "No other users yet. Add an admin or a viewer using the form." : "No other users yet."}
-            </p>
-          )}
-          {!canCreate && <p className="ap-hint">Only the super admin can add users or reset passwords.</p>}
+          {users.length === 1 && <p className="ap-empty-sm">No other users yet. Add someone with the form.</p>}
         </section>
 
         <section className="ap-panel ap-create">
@@ -137,47 +155,30 @@ export default async function UsersPage({ searchParams }: { searchParams: Search
             <h2>Add a user</h2>
           </div>
           <form action={createUserAction}>
-            <fieldset className="xp-locked" disabled={!canCreate}>
-              <label className="ap-field">
-                <span>Full name</span>
-                <input name="name" required minLength={2} maxLength={60} autoComplete="off" placeholder="e.g. Ravi Kumar" />
-              </label>
-              <label className="ap-field">
-                <span>Mobile number</span>
-                <MobileInput name="mobile" autoComplete="off" required />
-              </label>
-              <fieldset className="ap-field ap-rolepick">
-                <span>Role</span>
-                <label>
-                  <input type="radio" name="role" value="viewer" defaultChecked />
-                  <span>
-                    <Icon name="eye" size={16} />
-                    <strong>Viewer</strong>
-                    <small>Can only look</small>
-                  </span>
-                </label>
-                <label>
-                  <input type="radio" name="role" value="admin" />
-                  <span>
-                    <Icon name="shield" size={16} />
-                    <strong>Admin</strong>
-                    <small>Manages bookings</small>
-                  </span>
-                </label>
-              </fieldset>
-              <label className="ap-field">
-                <span>Password</span>
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  placeholder="At least 8 characters"
-                />
-              </label>
-            </fieldset>
-            <SubmitButton className="ap-btn ap-btn-gold ap-btn-block" locked={!canCreate && LOCKED.superAdmin}>
+            <label className="ap-field">
+              <span>Full name</span>
+              <input name="name" required minLength={2} maxLength={60} autoComplete="off" placeholder="e.g. Ravi Kumar" />
+            </label>
+            <label className="ap-field">
+              <span>Mobile number</span>
+              <MobileInput name="mobile" autoComplete="off" required />
+            </label>
+            <div className="ap-field">
+              <span>Access</span>
+              <AccessPicker defaultValue={NEW_USER_ACCESS} />
+            </div>
+            <label className="ap-field">
+              <span>Password</span>
+              <input
+                type="password"
+                name="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+              />
+            </label>
+            <SubmitButton className="ap-btn ap-btn-gold ap-btn-block">
               <Icon name="plus" size={16} /> Add user
             </SubmitButton>
             <p className="ap-hint">Share the password with them privately. They sign in at /login with their mobile number.</p>

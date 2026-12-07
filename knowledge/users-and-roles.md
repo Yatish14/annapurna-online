@@ -1,50 +1,55 @@
 # Users and Roles Guide
 
-This guide explains the three dashboard roles (super admin, admin and viewer), what each can do, how to add and remove users, and how to sign in and change your password.
+This guide explains who can do what in the dashboard (the super admin, and each user's access to each module), how to add users, change their access and remove them, and how to sign in and change your password.
 
-## The three roles
+## The super admin and users
 
-Everyone who signs in to the dashboard has one role:
+Everyone who signs in to the dashboard is either the super admin or a user:
 
-- **Super admin**: the owner. There is exactly one. Can do everything, and is the only one who can add users and reset other users' passwords. Can't be removed.
-- **Admin**: added by the super admin. Manages the day-to-day work: printouts, the Expense Tracker, Annapurna Assist, Activity, and removing other users.
-- **Viewer**: added by the super admin. Can only look. Shown on the Add a user form as "Can only look".
+- **Super admin**: the owner. There is exactly one. Can do everything in every module, and is the only one who can open **Users & roles**: add users, change their access, reset their passwords and remove them. Can't be removed.
+- **User**: added by the super admin, with their own access to each module.
 
-Your name and role are shown at the bottom of the sidebar.
+Your name and access are shown at the bottom of the sidebar, for example "Full access", "Read only" or "Printouts · Expenses (read only)".
 
-## What an admin can do
+## Access to each module
 
-An admin can:
+Each user has an access level for **Printouts** and another for the **Expense Tracker**:
 
-- Print customers' files, mark print orders collected, pause and resume uploads, and delete files early.
-- Do everything in the Expense Tracker: bookings, payments, fuel, other expenses, repairs, FASTag, EMI, insurance, vehicles and drivers.
-- Use Annapurna Assist: ask questions and confirm drafts.
-- See the **Activity** pages and the **Users & roles** page.
-- Remove other users, but not the super admin and not themselves.
+- **Read & write**: see and change everything in the module. For Printouts: print customers' files, mark orders collected, pause and resume uploads, delete files early. For the Expense Tracker: bookings, payments, fuel, other expenses, repairs, FASTag, EMI, insurance, vehicles and drivers. They also see that module's **Activity** page.
+- **Read only**: see everything in the module, change nothing. The buttons are still shown, greyed out; pressing one shows a short message saying why, ending with "Ask the super admin if you need access." The module's **Activity** page is greyed out too. The server refuses any change, even if a button is forced.
+- **No access**: the module is hidden from them: it isn't in the sidebar or the tab bar, and its pages send them back to a page they can open.
 
-An admin can't add users or reset other users' passwords. Those buttons show greyed out with "Only the super admin can add users or reset passwords."
+Every user needs at least one module they can open, so both modules can't be **No access**. A user lands on the first module they can open when they sign in.
 
-## What a viewer can do
+## Annapurna Assist and access
 
-A viewer can open print orders (and open the files), all Expense Tracker pages, and Annapurna Assist, but can't change anything. Viewers see the same buttons as an admin, greyed out. Pressing one shows a short message saying why, ending with "Ask the super admin if you need access." Viewers can't see the activity log or the Users & roles page; those menu items are greyed out too. In Annapurna Assist, viewers can look around but can't ask questions or confirm drafts. The server refuses any change from a viewer, even if a button is forced.
+Everyone can use Annapurna Assist, but it only looks things up in the modules their access opens. Someone with no access to the Expense Tracker can't ask it about bookings, and someone with no access to Printouts can't ask about print orders. Drafts (a booking, payment, fuel entry or discount) need **Read & write** on the Expense Tracker; with **Read only**, Annapurna Assist answers questions but doesn't make drafts, and the draft buttons are greyed out.
 
 ## Signing in and out
 
-Everyone signs in at the dashboard sign-in page with their **mobile number** and **password**. The sign-in page is linked from the website's footer. A sign-in lasts up to 7 days on that device. To sign out, press **Log out** at the bottom of the sidebar. An admin or viewer who forgets their password should ask the super admin to reset it. A user who is removed, or whose password is reset, is signed out straight away.
+Everyone signs in at the dashboard sign-in page with their **mobile number** and **password**. The sign-in page is linked from the website's footer. A sign-in lasts up to 7 days on that device. To sign out, press **Log out** at the bottom of the sidebar. A user who forgets their password should ask the super admin to reset it. A user who is removed, or whose password is reset, is signed out straight away.
 
 ## Adding a user (super admin only)
 
 1. Open **Users & roles** in the sidebar.
 2. In the **Add a user** panel, enter the **Full name** and **Mobile number**.
-3. Choose the **Role**: **Viewer** (can only look) or **Admin** (manages bookings).
+3. Under **Access**, choose **Read & write**, **Read only** or **No access** for **Printouts** and for the **Expense Tracker**. Both start as **Read only**. If both are **No access**, the form says so and won't add the user.
 4. Enter a **Password** of at least 8 characters.
 5. Press **Add user**.
 
-Share the password with the new user privately. They sign in with their mobile number and that password. There can only be one super admin, so new users are always admins or viewers.
+Share the password with the new user privately. They sign in with their mobile number and that password. There can only be one super admin, so new users are always users with their own access.
+
+## Changing a user's access (super admin only)
+
+1. Open **Users & roles**.
+2. In the **Team** list, press **Edit access** next to the user.
+3. Choose the level for each module and press **Save access**.
+
+The change applies on their next click; they stay signed in. The change, before and after, is recorded in the activity log. The super admin's own access can't be changed.
 
 ## Resetting a user's password (super admin only)
 
-If an admin or viewer forgets their password, the super admin can set a new one:
+If a user forgets their password, the super admin can set a new one:
 
 1. Open **Users & roles**.
 2. In the **Team** list, press **Reset password** next to the user.
@@ -52,17 +57,17 @@ If an admin or viewer forgets their password, the super admin can set a new one:
 
 The user is signed out everywhere immediately. Share the new password with them privately; they use it the next time they sign in. The super admin's own forgotten password can only be reset by whoever runs the app's server.
 
-## Removing a user
+## Removing a user (super admin only)
 
-To remove an admin or viewer, open **Users & roles**, press **Remove** next to the user in the **Team** list, and confirm. They are signed out immediately and can no longer access the dashboard. Admins and the super admin can remove users. Nobody can remove the super admin, and you can't remove yourself. Removing a user doesn't remove their work: bookings, payments and activity entries they made stay, with their name.
+To remove a user, open **Users & roles**, press **Remove** next to the user in the **Team** list, and confirm. They are signed out immediately and can no longer access the dashboard. Nobody can remove the super admin. Removing a user doesn't remove their work: bookings, payments and activity entries they made stay, with their name.
 
 ## The Team list
 
-**Users & roles** shows the **Team** list: each person's name, mobile number, role, last sign-in (or "Never signed in"), when and by whom they were added, and when their password was last changed. Your own entry is marked **You**. The super admin is marked "Owner · can't be removed". Admins and the super admin can open this page; viewers see the menu item greyed out. Adding, removing and password resets are also recorded in the activity log.
+**Users & roles** shows the **Team** list: each person's name, mobile number, their access to each module (as coloured chips: Read & write, Read only, No access), last sign-in (or "Never signed in"), when and by whom they were added, and when their password was last changed. Your own entry is marked **You**, and the super admin is marked **Super admin** with "Every module · Full access". Only the super admin can open this page; users see the menu item greyed out. Adding, removing, access changes and password resets are also recorded in the activity log.
 
 ## Changing your own password
 
-Anyone, including viewers, can change their own password:
+Anyone can change their own password:
 
 1. Click your name at the bottom of the sidebar to open **My account**.
 2. Under **Change password**, enter your **Current password**.

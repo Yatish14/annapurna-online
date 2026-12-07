@@ -17,7 +17,7 @@ export const metadata = { title: "EMI & insurance · Expense Tracker" };
 const RECENT = 4;
 
 export default async function EmiPage({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const canManage = can(user, "manageExpenses");
   const params = await readParams(searchParams);
   const today = todayIST();

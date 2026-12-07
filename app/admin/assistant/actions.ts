@@ -19,7 +19,7 @@ export type { CardState, DraftActionResult } from "@/lib/assistant/confirm";
 export async function confirmDraft(id: unknown, typed?: unknown): Promise<DraftActionResult> {
   const user = await currentUser();
   if (!user) return { ok: false, error: "Please sign in again." };
-  if (!can(user, "useAssistant") || !can(user, "manageExpenses")) return { ok: false, error: "Your role can't save bookings, payments or fuel." };
+  if (!can(user, "useAssistant") || !can(user, "manageExpenses")) return { ok: false, error: "Your access to the Expense Tracker is read only, so drafts can't be saved." };
   const result = await confirmDraftAs(user, id, typed);
   if (result.ok) revalidatePath("/admin/expenses", "layout"); // the Bookings pages show it straight away
   return result;
@@ -28,7 +28,7 @@ export async function confirmDraft(id: unknown, typed?: unknown): Promise<DraftA
 export async function cancelDraft(id: unknown): Promise<DraftActionResult> {
   const user = await currentUser();
   if (!user) return { ok: false, error: "Please sign in again." };
-  if (!can(user, "useAssistant")) return { ok: false, error: "Your role can't cancel drafts." };
+  if (!can(user, "useAssistant") || !can(user, "manageExpenses")) return { ok: false, error: "Your access to the Expense Tracker is read only, so drafts can't be cancelled." };
   return cancelDraftAs(user, id);
 }
 
@@ -46,7 +46,7 @@ export async function loadChat(id: unknown): Promise<Chat | null> {
 export async function renameChat(id: unknown, title: unknown): Promise<{ ok: true; title: string } | { ok: false; error: string }> {
   const user = await currentUser();
   if (!user) return { ok: false, error: "Please sign in again." };
-  if (!can(user, "useAssistant")) return { ok: false, error: "Your role can't rename chats." };
+  if (!can(user, "useAssistant")) return { ok: false, error: "Your access doesn't include Annapurna Assist." };
   const clean = typeof title === "string" ? title.replace(/\s+/g, " ").trim().slice(0, 80) : "";
   if (!clean) return { ok: false, error: "Type a name for the chat." };
   if (typeof id !== "string" || !(await setTitle(id, user.id, clean, "admin"))) return { ok: false, error: "This chat wasn't found." };
@@ -57,7 +57,7 @@ export async function renameChat(id: unknown, title: unknown): Promise<{ ok: tru
 export async function removeChat(id: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await currentUser();
   if (!user) return { ok: false, error: "Please sign in again." };
-  if (!can(user, "useAssistant")) return { ok: false, error: "Your role can't delete chats." };
+  if (!can(user, "useAssistant")) return { ok: false, error: "Your access doesn't include Annapurna Assist." };
   if (typeof id !== "string" || !(await deleteChat(id, user.id))) return { ok: false, error: "This chat wasn't found." };
   return { ok: true };
 }

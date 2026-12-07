@@ -5,8 +5,8 @@ import "../splash.css";
 
 export const metadata: Metadata = { title: "Annapurna", robots: { index: false, follow: false } };
 
-/** Where the installed app starts (manifest start_url) */
-const NEXT = "/admin/print";
+/** Where the installed app starts (manifest start_url): /admin sends each person to the first module they can open */
+const NEXT = "/admin";
 
 /**
  * The installed app's first screen: a static page, so it appears at once, with the lotus filling with gold.

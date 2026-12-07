@@ -22,14 +22,17 @@ if (databaseKind(url) === "docker" && new URL(url).pathname.replace(/^\//, "") !
 }
 console.log(`Starting fresh: ${describeTarget()}`);
 
-// Sign-ins for trying every role (local only, so the passwords can be simple).
+// Sign-ins for trying each kind of access (local only, so the passwords can be simple).
 // The super admin's password can be set in .env.local (LOCAL_SUPER_ADMIN_PASSWORD), so it stays out of git.
 const superAdminPassword = process.env.LOCAL_SUPER_ADMIN_PASSWORD || "testpass123";
 const USERS = [
-  { name: "Srimannarayana", mobile: "9949810683", role: "super_admin", password: superAdminPassword },
-  { name: "Kiran Admin", mobile: "9876500011", role: "admin", password: "adminpass1" },
-  { name: "Latha Viewer", mobile: "9876500022", role: "viewer", password: "viewpass1" },
+  { name: "Srimannarayana", mobile: "9949810683", role: "super_admin", print: "write", expense: "write", password: superAdminPassword },
+  { name: "Kiran Admin", mobile: "9876500011", role: "user", print: "write", expense: "write", password: "adminpass1" },
+  { name: "Latha Viewer", mobile: "9876500022", role: "user", print: "read", expense: "read", password: "viewpass1" },
 ];
+const LEVELS = { write: "Read & write", read: "Read only", none: "No access" };
+const accessText = (u) => `Printouts: ${LEVELS[u.print]} · Expense Tracker: ${LEVELS[u.expense]}`;
+const kind = (u) => (u.role === "super_admin" ? "super admin" : u.print === "write" && u.expense === "write" ? "full access" : "read only");
 const hash = (password) => {
   const salt = randomBytes(16);
   return `scrypt:${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`;
@@ -48,18 +51,23 @@ if (databaseKind(url) === "docker") {
 await db.exec(schemaSql);
 for (const u of USERS) {
   const superAdmin = u.role === "super_admin";
-  await db.query(`INSERT INTO users (name, mobile, role, password_hash, created_by) VALUES ($1, $2, $3, $4, $5)`, [
+  await db.query(
+    `INSERT INTO users (name, mobile, role, print_access, expense_access, password_hash, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [
     u.name,
     u.mobile,
     u.role,
+    u.print,
+    u.expense,
     hash(u.password),
     superAdmin ? "setup" : USERS[0].name,
-  ]);
+    ],
+  );
   // Logged like the real setup (npm run super-admin) and adding a user in the app
   await db.query(`INSERT INTO activity_log (actor_name, action, module, target, details) VALUES ($1, 'user.created', 'users', $2, $3)`, [
     superAdmin ? "Command line" : USERS[0].name,
     `${u.name} (${u.mobile})`,
-    `Role: ${{ super_admin: "Super admin", admin: "Admin", viewer: "Viewer" }[u.role]}`,
+    superAdmin ? "Super admin" : accessText(u),
   ]);
 }
 await db.close();
@@ -76,5 +84,5 @@ for (const script of ["seed.mjs", "seed-expenses.mjs"]) {
 console.log("\nSign in at http://localhost:3000/login with:");
 for (const u of USERS) {
   const shown = u.role === "super_admin" && process.env.LOCAL_SUPER_ADMIN_PASSWORD ? "(LOCAL_SUPER_ADMIN_PASSWORD in .env.local)" : u.password;
-  console.log(`  ${u.role.padEnd(11)} ${u.mobile}  ${shown}   (${u.name})`);
+  console.log(`  ${kind(u).padEnd(11)} ${u.mobile}  ${shown}   (${u.name})`);
 }

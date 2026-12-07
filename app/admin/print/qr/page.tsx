@@ -10,7 +10,7 @@ import { qrSvg } from "@/lib/print/qr";
 export const metadata = { title: "QR poster" };
 
 export default async function QrPosterPage() {
-  await requireUser();
+  await requireUser("viewPrints");
   const url = `${PRINT_SHOP.siteUrl}/print`;
   // The code holds a short link in capitals (/P redirects to /print): QR codes store capitals more compactly,
   // so the code has fewer, bigger squares and more phones can read it

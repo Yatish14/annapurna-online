@@ -13,7 +13,7 @@ import { bookingsHref, parseBookingFilters, readParams, STATUS_TABS, type Search
 export const metadata = { title: "Bookings" };
 
 export default async function BookingsPage({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const canManage = can(user, "manageBookings");
   const params = await readParams(searchParams);
   const filters = parseBookingFilters(params);

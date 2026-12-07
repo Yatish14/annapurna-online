@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { logActivity } from "@/lib/activity";
-import { currentUser } from "@/lib/auth";
+import { homeFor } from "@/lib/access";
+import { can, currentUser } from "@/lib/auth";
 import { formatRupees } from "@/lib/expenses/money";
 import { buildStatementPdf } from "@/lib/expenses/statement";
 import { balanceOf, getTrip, listPayments } from "@/lib/expenses/trips";
@@ -9,6 +10,8 @@ import { balanceOf, getTrip, listPayments } from "@/lib/expenses/trips";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ tripNo: string }> }) {
   const user = await currentUser();
   if (!user) return NextResponse.redirect(new URL("/login", req.url));
+  // No access to the Expense Tracker: back to a page they can open
+  if (!can(user, "viewExpenses")) return NextResponse.redirect(new URL(`${homeFor(user.access)}?flash=forbidden`, req.url));
 
   const trip = await getTrip(decodeURIComponent((await params).tripNo));
   if (!trip) return new NextResponse("This booking doesn't exist.", { status: 404 });

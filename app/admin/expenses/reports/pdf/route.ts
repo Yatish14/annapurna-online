@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { logActivity } from "@/lib/activity";
-import { currentUser } from "@/lib/auth";
+import { homeFor } from "@/lib/access";
+import { can, currentUser } from "@/lib/auth";
 import { buildReportPdf } from "@/lib/expenses/report-pdf";
 import { buildReports, isReportView, monthLabel, pdfName, viewTitle } from "@/lib/expenses/reports";
 
@@ -11,6 +12,8 @@ import { buildReports, isReportView, monthLabel, pdfName, viewTitle } from "@/li
 export async function GET(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.redirect(new URL("/login", req.url));
+  // No access to the Expense Tracker: back to a page they can open
+  if (!can(user, "viewExpenses")) return NextResponse.redirect(new URL(`${homeFor(user.access)}?flash=forbidden`, req.url));
 
   const month = req.nextUrl.searchParams.get("month") ?? "";
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {

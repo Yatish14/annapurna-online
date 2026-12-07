@@ -127,7 +127,7 @@ function ReportBody({ report, month }: { report: Report; month: string }) {
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: SearchParams }) {
-  await requireUser();
+  await requireUser("viewExpenses");
   const params = await readParams(searchParams);
   const month = parseMonth(params);
   const tabParam = params.get("tab");

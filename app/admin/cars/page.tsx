@@ -45,7 +45,7 @@ function TripRow({ b }: { b: Booking }) {
 }
 
 export default async function OverviewPage({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const params = await readParams(searchParams);
   const today = todayIST();
 

@@ -28,7 +28,7 @@ const EMPTY: Record<string, string> = {
 };
 
 export default async function TripsPage({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const params = await readParams(searchParams);
   const { view, q } = parseTripView(params);
   let { page } = parseTripView(params);

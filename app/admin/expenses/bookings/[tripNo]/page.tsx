@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: { params: Params }) {
 }
 
 export default async function TripPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const canManage = can(user, "manageExpenses");
   const { tripNo } = await params;
   const trip = await getTrip(decodeURIComponent(tripNo));
@@ -52,7 +52,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
     listPayments(trip.id),
     tripExpenses(trip.id),
     otherExpenseNames(),
-    can(user, "viewActivity") ? listTargetActivity("expenses", trip.trip_no) : Promise.resolve(null),
+    can(user, "viewExpenseActivity") ? listTargetActivity("expenses", trip.trip_no) : Promise.resolve(null),
   ]);
   const days = diffDays(trip.start_date, trip.end_date) + 1;
   const km = kmOf(trip);

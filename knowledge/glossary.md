@@ -64,11 +64,11 @@ A vehicle or driver that is **switched off** can't be picked for new bookings, b
 
 ## Activity log and History
 
-The **activity log** records who did what and when: bookings, payments, costs, vehicles, drivers, print orders, users, and PDF downloads. It is shown on the **Activity** pages of each module and, for one booking, in the booking's **History** panel. Only admins and the super admin can see it. Entries made through Annapurna Assist are marked "via Annapurna Assist".
+The **activity log** records who did what and when: bookings, payments, costs, vehicles, drivers, print orders, users, and PDF downloads. It is shown on the **Activity** pages of each module and, for one booking, in the booking's **History** panel. Only the super admin and users with **Read & write** access to that module can see it. Entries made through Annapurna Assist are marked "via Annapurna Assist".
 
 ## View only and drafts
 
-**View only** is how viewers see the dashboard: every button is visible but greyed out, and pressing one shows a short message saying why. The server refuses changes from viewers.
+**View only** is how a module looks to someone with **Read only** access to it: every button is visible but greyed out, and pressing one shows a short message saying why. The server refuses their changes. Each user's access to each module (**Read & write**, **Read only** or **No access**) is set by the super admin in **Users & roles**.
 
 A **draft** is a booking, payment or fuel entry that Annapurna Assist has prepared and checked but not saved. It is shown as a card with **Confirm**, a button to open it in the form, and **Cancel**. Nothing is saved until you press Confirm, and a draft expires after 24 hours.
 

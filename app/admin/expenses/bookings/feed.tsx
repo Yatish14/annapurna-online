@@ -12,7 +12,7 @@ import { parseTripView } from "../views";
  * Everything sent in is checked the same way the page checks its address.
  */
 export async function moreTrips(view: string, q: string, page: number, size: number) {
-  await requireUser();
+  await requireUser("viewExpenses");
   const list = parseTripView(new URLSearchParams({ view: String(view), q: String(q), page: String(page) }));
   const pageSize = parsePerPage(String(size));
   const { trips, total } = await listTrips(list.view, { search: list.q, page: list.page, pageSize });

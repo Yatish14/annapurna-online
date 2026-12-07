@@ -9,7 +9,8 @@ import AssistProvider from "@/components/assistant/AssistProvider";
 import { isStrict } from "@/lib/assistant/privacy";
 import { listChats, unloaded } from "@/lib/assistant/chatStore";
 import { questionsToday } from "@/lib/assistant/usage";
-import { can, requireUser, ROLE_LABELS } from "@/lib/auth";
+import { canRead } from "@/lib/access";
+import { accessLabel, can, requireUser } from "@/lib/auth";
 import { databaseKind } from "@/lib/db";
 import { initials } from "@/lib/format";
 import { LOCKED } from "@/lib/viewOnly";
@@ -25,15 +26,25 @@ export const metadata: Metadata = {
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   // The admin's own saved chats, titles only: a chat's messages load when it's opened (5.4)
-  const [prints, store, asked, chats] = await Promise.all([printStats(), cookies(), questionsToday(user.id), listChats(user.id)]);
+  // The new print orders count (sidebar and tab bar): only for someone who can open Printouts
+  const showsPrints = canRead(user.access.print);
+  const [prints, store, asked, chats] = await Promise.all([
+    showsPrints ? printStats() : Promise.resolve({ new: 0 }),
+    cookies(),
+    questionsToday(user.id),
+    listChats(user.id),
+  ]);
+  const pill = accessLabel(user);
 
-  // Annapurna Assist looks the same for every role. Viewers can read it, but its buttons are
-  // greyed out for them (canUse); the chats live here, above every page, so the side panel and
-  // the full page share them and they stay while you move between pages.
+  // Annapurna Assist: everyone can ask; it only looks things up in the modules they can open (lib/assistant/access.ts),
+  // and its drafts need read & write on the Expense Tracker to confirm (canConfirm). The chats live here, above every
+  // page, so the side panel and the full page share them and they stay while you move between pages.
   return (
     <AssistProvider
       firstName={user.name.split(" ")[0]}
       canUse={can(user, "useAssistant")}
+      canConfirm={can(user, "manageExpenses")}
+      access={user.access}
       canSeeUsage={can(user, "viewAssistantUsage")}
       strictPrivacy={isStrict()}
       initialChats={chats.map(unloaded)}
@@ -45,21 +56,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           user={{
             name: user.name,
             mobile: user.mobile,
-            role: user.role,
-            roleLabel: ROLE_LABELS[user.role],
+            role: pill.tone,
+            roleLabel: pill.label,
             initials: initials(user.name),
           }}
+          access={user.access}
           printCount={prints.new}
-          // Every role sees every menu item; ones their role can't open are greyed out and say why
+          // Only the modules they can open are listed; Users & roles shows greyed out for all but the super admin
           lockUsers={can(user, "viewUsers") ? undefined : LOCKED.users}
-          lockActivity={can(user, "viewActivity") ? undefined : LOCKED.activity}
           initialCollapsed={store.get(SIDEBAR_COOKIE)?.value === "collapsed"}
           initialOpen={parseOpenModules(store.get(MODULES_COOKIE)?.value)}
           localData={databaseKind() !== "neon"}
         />
         <div className="ap-content">{children}</div>
         <AssistPanel />
-        <TabBar printCount={prints.new} />
+        <TabBar printCount={prints.new} access={user.access} />
       </div>
     </AssistProvider>
   );

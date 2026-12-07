@@ -2,50 +2,69 @@ import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { accessSummary, canRead, canWrite, homeFor, type ModuleAccess } from "./access";
 import type { Role } from "./config";
-import { findUserByMobile, hasSuperAdmin, touchLogin } from "./users";
+import { accessOf, findUserByMobile, hasSuperAdmin, touchLogin } from "./users";
 
 export type { Role };
 
 export const SESSION_COOKIE = "ap_session";
 export const SESSION_DAYS = 7;
 
-// ---------- Roles & permissions ----------
+// ---------- Access & permissions ----------
 
-export const ROLE_LABELS: Record<Role, string> = {
-  super_admin: "Super admin",
-  admin: "Admin",
-  viewer: "Viewer",
-};
+/** Who's asking: their role and their access per module (lib/access.ts) */
+type Who = { role: Role; access: ModuleAccess };
 
+const superAdmin = () => false; // only the super admin (who passes every check, in can() below)
+
+/**
+ * What each permission needs, from the user's access per module (docs/access-and-demo-plan.md, Part 1). Seeing a
+ * module needs read only or better; changing it, and its activity log, need read & write. The super admin can do
+ * everything, so the rules below are for everyone else.
+ */
 const PERMISSIONS = {
-  /** Mark as booked, reject, cancel, resend messages */
-  manageBookings: ["super_admin", "admin"],
+  /** Printouts: the orders, opening files, the QR poster */
+  viewPrints: (u: Who) => canRead(u.access.print),
   /** Print customers' files, mark orders collected, pause or resume uploads */
-  managePrints: ["super_admin", "admin"],
-  /** Expense Tracker: vehicles, drivers, bookings, payments, fuel and repairs */
-  manageExpenses: ["super_admin", "admin"],
+  managePrints: (u: Who) => canWrite(u.access.print),
+  /** Printouts' activity log: who changed what, when */
+  viewPrintActivity: (u: Who) => canWrite(u.access.print),
+  /** Expense Tracker: bookings, payments, fuel, repairs, vehicles, drivers, reports */
+  viewExpenses: (u: Who) => canRead(u.access.expense),
+  /** Add and change all of it */
+  manageExpenses: (u: Who) => canWrite(u.access.expense),
+  /** The Expense Tracker's activity log */
+  viewExpenseActivity: (u: Who) => canWrite(u.access.expense),
+  /** Car Bookings (WhatsApp enquiries, hidden from the menu): mark as booked, reject, cancel, resend. Goes with the
+   *  Expense Tracker, the cars side of the business. */
+  manageBookings: (u: Who) => canWrite(u.access.expense),
   /** Book a vehicle for their own use ("Me" as the customer), or switch a booking to or from own use */
-  bookOwnUse: ["super_admin"],
-  viewUsers: ["super_admin", "admin"],
-  /** Annapurna Assist: ask questions, start chats, confirm drafts. Every role can open it; others get it view only. */
-  useAssistant: ["super_admin", "admin"],
-  /** Annapurna Assist's usage page (8.3): tokens, time and what it would cost, for every admin */
-  viewAssistantUsage: ["super_admin"],
-  /** The activity log: who changed what, when */
-  viewActivity: ["super_admin", "admin"],
-  deleteUsers: ["super_admin", "admin"],
-  createUsers: ["super_admin"],
-  resetPasswords: ["super_admin"],
-} satisfies Record<string, Role[]>;
+  bookOwnUse: superAdmin,
+  /** Annapurna Assist: ask questions and keep chats. Everyone: it only looks up what their access lets them see
+   *  (lib/assistant/access.ts); its drafts need manageExpenses to confirm. */
+  useAssistant: (u: Who) => canRead(u.access.print) || canRead(u.access.expense),
+  /** Annapurna Assist's usage page (8.3): tokens, time and what it would cost */
+  viewAssistantUsage: superAdmin,
+  /** Users & roles: see, add and remove users, change their access, reset passwords */
+  viewUsers: superAdmin,
+  createUsers: superAdmin,
+  editAccess: superAdmin,
+  deleteUsers: superAdmin,
+  resetPasswords: superAdmin,
+} satisfies Record<string, (u: Who) => boolean>;
 
 export type Permission = keyof typeof PERMISSIONS;
 
-export function can(user: { role: Role } | null, permission: Permission): boolean {
-  return Boolean(user) && (PERMISSIONS[permission] as Role[]).includes(user!.role);
+export function can(user: Who | null, permission: Permission): boolean {
+  if (!user) return false;
+  return user.role === "super_admin" || PERMISSIONS[permission](user);
 }
 
-export type SessionUser = { id: number; mobile: string; name: string; role: Role };
+/** The words and colour of the pill beside a user's name (sidebar, More, My account) */
+export const accessLabel = (u: Who) => accessSummary(u.role, u.access);
+
+export type SessionUser = { id: number; mobile: string; name: string; role: Role; access: ModuleAccess };
 
 // ---------- Passwords ----------
 
@@ -81,7 +100,9 @@ export function isValidMobile(mobile: string): boolean {
   return /^[6-9]\d{9}$/.test(mobile);
 }
 
-export type LoginResult = { ok: true; mobile: string; name: string; version: number } | { ok: false; reason: "invalid" | "setup" };
+export type LoginResult =
+  | { ok: true; mobile: string; name: string; version: number; access: ModuleAccess }
+  | { ok: false; reason: "invalid" | "setup" };
 
 export async function authenticate(mobileInput: string, password: string): Promise<LoginResult> {
   const mobile = normalizeMobile(mobileInput);
@@ -95,7 +116,7 @@ export async function authenticate(mobileInput: string, password: string): Promi
   }
   if (!verifyPassword(password, user.password_hash)) return { ok: false, reason: "invalid" };
   await touchLogin(user.id);
-  return { ok: true, mobile, name: user.name, version: user.session_version };
+  return { ok: true, mobile, name: user.name, version: user.session_version, access: accessOf(user) };
 }
 
 // ---------- Session cookie ----------
@@ -144,7 +165,8 @@ function readSessionToken(token: string | undefined): { mobile: string; version:
 
 /**
  * The signed-in user, checked against the database on every request, so deleted users
- * and users whose password was reset are signed out straight away.
+ * and users whose password was reset are signed out straight away, and a change to someone's access shows on their
+ * next click.
  * Cached per request (the layout and the page both ask).
  */
 export const currentUser = cache(async (): Promise<SessionUser | null> => {
@@ -154,13 +176,17 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
 
   const user = await findUserByMobile(session.mobile);
   if (!user || user.session_version !== session.version) return null;
-  return { id: user.id, mobile: user.mobile, name: user.name, role: user.role };
+  return { id: user.id, mobile: user.mobile, name: user.name, role: user.role, access: accessOf(user) };
 });
 
-/** Sends visitors who aren't signed in to /login, and users without the permission to the dashboard home */
+/**
+ * Sends visitors who aren't signed in to /login, and users without the permission to the first module they can open
+ * (with a "your access doesn't allow that" message). Every page and server action calls it, so a module someone has
+ * no access to can't be opened by typing its address or calling its actions either.
+ */
 export async function requireUser(permission?: Permission): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) redirect("/login");
-  if (permission && !can(user, permission)) redirect("/admin/print?flash=forbidden");
+  if (permission && !can(user, permission)) redirect(`${homeFor(user.access)}?flash=forbidden`);
   return user;
 }

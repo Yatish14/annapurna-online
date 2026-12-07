@@ -29,7 +29,7 @@ const EMPTY: Record<string, string> = {
 };
 
 export default async function PrintOrdersPage({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewPrints");
   const canManage = can(user, "managePrints");
   const params = await readParams(searchParams);
   const { status, q } = parsePrintView(params);
@@ -113,7 +113,7 @@ export default async function PrintOrdersPage({ searchParams }: { searchParams: 
 
         {!canManage && (
           <p className="ap-note ap-note-warn">
-            <Icon name="eye" size={14} /> View only: you can open files, but printing and marking orders is for admins.
+            <Icon name="eye" size={14} /> View only: you can open files, but your access to Printouts is read only, so you can't print or mark orders.
           </p>
         )}
 

@@ -50,6 +50,7 @@ const ACTION_MODULES = {
   "user.created": "users",
   "user.deleted": "users",
   "user.password_reset": "users",
+  "user.access_changed": "users",
   "user.password_changed": "users",
 } satisfies Record<string, ActivityModule>;
 

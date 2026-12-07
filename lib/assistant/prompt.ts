@@ -122,10 +122,12 @@ type Options = {
   leftOut?: number;
   /** The question was spoken, in this language (7.7) */
   spokenIn?: SpokenLanguage;
+  /** Their access (lib/assistant/access.ts): modules they can't open, and whether the Expense Tracker is read only */
+  access?: { closed: string[]; expenseReadOnly: boolean };
 };
 
 /** The full system prompt for one request: the rules, then today's date and time in India */
-export function systemPrompt({ firstName, leftOut = 0, spokenIn }: Options = {}): string {
+export function systemPrompt({ firstName, leftOut = 0, spokenIn, access }: Options = {}): string {
   const today = todayIST(); // "2026-11-10"
   const time = nowLocalIST().slice(11); // "15:20"
   const now = `## Right now
@@ -146,5 +148,13 @@ export function systemPrompt({ firstName, leftOut = 0, spokenIn }: Options = {})
   const spoken = spokenIn
     ? `\n- The admin asked this by voice, in ${languageName(spokenIn)}. Reply in ${languageName(spokenIn)}${spokenIn === "en-IN" ? "" : " (in its own script)"}, even if the words came out partly in English: speech-to-text mixes them.`
     : "";
-  return `${RULES}${privacy}\n\n${now}${who}${long}${spoken}`;
+  // Their access (docs/access-and-demo-plan.md, 1.5): the tools for what they can't open aren't offered, and this says
+  // why, so the model answers plainly instead of trying. Empty for full access, so that prompt stays as it was.
+  const closed = access?.closed.length
+    ? `\n- This admin has no access to ${access.closed.join(" or ")}: you have no tools for it. If they ask about it, say they don't have access and can ask the super admin; don't guess.`
+    : "";
+  const readOnly = access?.expenseReadOnly
+    ? "\n- This admin has read-only access to the Expense Tracker: you can look things up, but there are no draft tools. If they ask to book, record a payment or fuel, or give a discount, say their access is read only."
+    : "";
+  return `${RULES}${privacy}\n\n${now}${who}${long}${spoken}${closed}${readOnly}`;
 }

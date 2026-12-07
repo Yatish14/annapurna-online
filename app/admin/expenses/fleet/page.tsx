@@ -29,7 +29,7 @@ async function listPage(tab: FleetTab, page: number, size: number) {
 }
 
 export default async function FleetPage({ searchParams }: { searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const canManage = can(user, "manageExpenses");
   const locked = !canManage && LOCKED.expenses;
   const params = await readParams(searchParams);
@@ -81,7 +81,7 @@ export default async function FleetPage({ searchParams }: { searchParams: Search
       <Flash params={params} />
       {!canManage && (
         <p className="ap-note ap-note-warn">
-          <Icon name="eye" size={14} /> View only: adding or changing vehicles and drivers is for admins.
+          <Icon name="eye" size={14} /> View only: your access to the Expense Tracker is read only, so you can't add or change vehicles and drivers.
         </p>
       )}
 

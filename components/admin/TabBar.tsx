@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import type { ModuleAccess } from "@/lib/access";
 import Icon from "./Icon";
-import { TABS } from "./nav";
+import { tabsFor } from "./nav";
 
 /**
  * Phones and tablets: the bottom tab bar, in place of the desktop sidebar (hidden on desktop, admin-mobile.css).
- * Annapurna Assist is the raised gold button in the middle; Prints shows how many new orders are waiting.
+ * Annapurna Assist is the raised gold button in the middle; Prints shows how many new orders are waiting. The tabs
+ * depend on the person's access (tabsFor): a module they can't open has no tab.
  */
-export default function TabBar({ printCount }: { printCount: number }) {
+export default function TabBar({ printCount, access }: { printCount: number; access: ModuleAccess }) {
+  const tabs = tabsFor(access);
   const pathname = usePathname();
   const search = useSearchParams();
 
@@ -24,11 +27,11 @@ export default function TabBar({ printCount }: { printCount: number }) {
     });
   }, [pathname, search]);
   // The first tab that claims this page; if none does, the page is one of More's
-  const active = TABS.find((t) => t.match(pathname))?.href ?? "/admin/more";
+  const active = tabs.find((t) => t.match(pathname))?.href ?? "/admin/more";
 
   return (
     <nav className="ap-tabbar" aria-label="Main">
-      {TABS.map((t) => {
+      {tabs.map((t) => {
         const isActive = t.href === active;
         const isAssist = t.href === "/admin/assistant";
         return (

@@ -105,9 +105,9 @@ const DRAFT_BADGE = {
 /** A booking, payment or fuel entry the assistant prepared. Only the Confirm button saves it. */
 function DraftCard({ card, onConfirm, onCancel }: { card: CardOf<"draft"> } & DraftActions) {
   const badge = DRAFT_BADGE[card.status];
-  const { canUse, notify } = useAssist();
-  /** Viewers: greyed out, but the click still says why */
-  const locked = canUse ? {} : { "aria-disabled": true as const };
+  const { canConfirm, notify } = useAssist();
+  /** Read only on the Expense Tracker: greyed out, but the click still says why */
+  const locked = canConfirm ? {} : { "aria-disabled": true as const };
   // Privacy-first mode (9.5): the customer's name and phone, typed here, go to our server only, never to the AI
   const [typed, setTyped] = useState<Typed>({});
   const asks = card.status === "pending" ? (card.needs ?? []) : [];
@@ -175,8 +175,8 @@ function DraftCard({ card, onConfirm, onCancel }: { card: CardOf<"draft"> } & Dr
             className="ap-btn ap-btn-ghost"
             {...locked}
             onClick={(e) => {
-              if (canUse) return;
-              e.preventDefault(); // viewers stay here and get told why
+              if (canConfirm) return;
+              e.preventDefault(); // read only: they stay here and get told why
               notify(VIEW_ONLY.form);
             }}
           >

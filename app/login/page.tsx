@@ -4,6 +4,7 @@ import Flash from "@/components/admin/Flash";
 import Lotus from "@/components/admin/Lotus";
 import MobileInput from "@/components/MobileInput";
 import SubmitButton from "@/components/admin/SubmitButton";
+import { homeFor } from "@/lib/access";
 import { currentUser } from "@/lib/auth";
 import { login } from "./actions";
 import "../admin.css";
@@ -22,7 +23,9 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; flash?: string }> }) {
-  if (await currentUser()) redirect("/admin/print");
+  // Already signed in: to the first module they can open
+  const user = await currentUser();
+  if (user) redirect(homeFor(user.access));
   const { error, flash } = await searchParams;
 
   return (

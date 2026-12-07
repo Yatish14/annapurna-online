@@ -56,9 +56,9 @@ In a very long chat, the oldest questions and answers are left out of what the a
 
 Each admin can ask **50 questions per day**, so that one admin can't use up the assistant's shared daily allowance. The count starts again at midnight, India time. The chat shows how many questions are left today; when none are left, it says "No questions left today. The limit resets at midnight." A question can be up to 1,000 characters. While an answer is being written, the **Stop** button stops it.
 
-## Annapurna Assist for viewers
+## Annapurna Assist and your access
 
-Every role can open Annapurna Assist, from the sidebar or the **Ask Assist** button, but for viewers it is view only. Viewers can look around, but the question box, the microphone, the send button, **New chat** and the draft buttons are greyed out. Pressing one explains that asking questions and confirming drafts is for admins. A viewer who needs to ask questions should ask the super admin for access.
+Everyone can open Annapurna Assist, from the sidebar or the **Ask Assist** button, but it only looks things up in the modules your access opens: with no access to the Expense Tracker it can't answer about bookings, and with no access to Printouts it can't answer about print orders. It says so if you ask. Drafts (a booking, payment, fuel entry or discount) need **Read & write** on the Expense Tracker: with **Read only**, it answers questions but doesn't make drafts, and a draft's **Confirm** button is greyed out. Pressing it explains why. To get more access, ask the super admin.
 
 ## Languages and asking by voice
 

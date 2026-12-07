@@ -43,7 +43,7 @@ ALTER TABLE bookings ADD COLUMN IF NOT EXISTS updated_by text;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS is_sample boolean NOT NULL DEFAULT false;
 
 -- Dashboard users: one super admin (the owner, created with `npm run super-admin -- create`),
--- plus the admins and viewers they add.
+-- plus the users they add, each with their own access to each module (below).
 CREATE TABLE IF NOT EXISTS users (
   id              bigserial PRIMARY KEY,
   mobile          text NOT NULL UNIQUE CHECK (mobile ~ '^[6-9][0-9]{9}$'),
@@ -61,9 +61,45 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_by text;
 
--- Allowed roles (re-created each run so older databases pick up 'super_admin')
+-- Access per module (docs/access-and-demo-plan.md, Part 1), in place of the old Admin and Viewer roles: each user
+-- has Printouts and Expense Tracker access, each 'write' (read & write), 'read' (read only) or 'none' (no access).
+-- The role is only 'super_admin' (the owner: always full access) or 'user'.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('super_admin', 'admin', 'viewer'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS print_access   text NOT NULL DEFAULT 'write';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS expense_access text NOT NULL DEFAULT 'write';
+
+-- The old roles still work when something adds or changes a user with them (older scripts and tests): an 'admin'
+-- becomes a user with read & write on both modules, a 'viewer' one with read only on both
+CREATE OR REPLACE FUNCTION users_from_old_role() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.role IN ('admin', 'viewer') THEN
+    NEW.print_access   := CASE NEW.role WHEN 'admin' THEN 'write' ELSE 'read' END;
+    NEW.expense_access := NEW.print_access;
+    NEW.role           := 'user';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+DROP TRIGGER IF EXISTS users_from_old_role ON users;
+
+CREATE TRIGGER users_from_old_role BEFORE INSERT OR UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION users_from_old_role();
+
+-- Moving from roles (only the first run finds any): the trigger above turns each admin and viewer into a user
+UPDATE users SET role = role WHERE role IN ('admin', 'viewer');
+
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('super_admin', 'user'));
+
+-- Each module's access is one of the three; at least one module is open (a user with nothing to open can't be
+-- saved); the super admin always has read & write on both
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_access_check;
+ALTER TABLE users ADD CONSTRAINT users_access_check CHECK (
+  print_access IN ('write', 'read', 'none')
+  AND expense_access IN ('write', 'read', 'none')
+  AND (print_access <> 'none' OR expense_access <> 'none')
+  AND (role <> 'super_admin' OR (print_access = 'write' AND expense_access = 'write'))
+);
 
 -- At most one super admin
 CREATE UNIQUE INDEX IF NOT EXISTS users_one_super_admin ON users ((true)) WHERE role = 'super_admin';

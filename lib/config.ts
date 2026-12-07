@@ -6,8 +6,11 @@ export const BUSINESS = {
   email: "mclaponline@gmail.com",
 };
 
-/** Dashboard roles. All users, including the one super admin, are stored in the users table. */
-export type Role = "super_admin" | "admin" | "viewer";
+/**
+ * Dashboard roles. All users, including the one super admin, are stored in the users table. What a "user" can open and
+ * change is their access per module (lib/access.ts); the super admin has everything.
+ */
+export type Role = "super_admin" | "user";
 
 export type CarId = "carens" | "seltos";
 

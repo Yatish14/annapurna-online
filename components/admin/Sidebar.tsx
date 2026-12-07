@@ -4,20 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "@/app/login/actions";
-import { lock } from "@/lib/viewOnly";
+import type { ModuleAccess } from "@/lib/access";
+import { lock, LOCKED } from "@/lib/viewOnly";
 import Icon, { type IconName } from "./Icon";
 import LinkPending from "./LinkPending";
 import Lotus from "./Lotus";
-import { NAV_MODULES } from "./nav";
+import { activityLocked, modulesFor } from "./nav";
 import { MODULES_COOKIE, SIDEBAR_COOKIE, type ModuleId } from "./sidebarCookie";
 
 type Props = {
+  /** role/roleLabel: the pill under their name, its colour and words (accessLabel in lib/auth.ts) */
   user: { name: string; mobile: string; role: string; roleLabel: string; initials: string };
+  /** What they can open: modules with no access aren't listed (lib/access.ts) */
+  access: ModuleAccess;
   /** New print orders */
   printCount: number;
-  /** Set when the role can't open these: they still show, greyed out, and say why when pressed */
+  /** Set when they can't open Users & roles: it still shows, greyed out, and says why when pressed */
   lockUsers?: string;
-  lockActivity?: string;
   /** Desktop: start with the icon-only sidebar (remembered in a cookie) */
   initialCollapsed: boolean;
   /** Modules that were left open (remembered in a cookie) */
@@ -37,19 +40,20 @@ const EXACT = new Set(["/admin/print", "/admin/expenses"]);
 const isDesktop = () => window.matchMedia("(min-width: 1001px)").matches;
 
 export default function Sidebar(props: Props) {
-  const { user, printCount, lockUsers, lockActivity, initialCollapsed, initialOpen, localData } = props;
+  const { user, access, printCount, lockUsers, initialCollapsed, initialOpen, localData } = props;
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initialCollapsed); // desktop icon-only mode
   const [flyout, setFlyout] = useState<{ id: ModuleId; top: number; left: number } | null>(null);
   const flyoutRef = useRef<HTMLDivElement>(null);
 
-  // The shared menu (nav.ts), plus the new orders count and the locks for this role
-  const modules: Module[] = NAV_MODULES.map((m) => ({
+  // The shared menu (nav.ts): only the modules they can open, plus the new orders count, and each activity log greyed
+  // out for read only
+  const modules: Module[] = modulesFor(access).map((m) => ({
     ...m,
     items: m.items.map((i) => ({
       ...i,
       badge: i.href === "/admin/print" ? printCount : undefined,
-      locked: i.lock === "activity" ? lockActivity : undefined,
+      locked: i.lock === "activity" ? activityLocked(m, access, LOCKED.activity) : undefined,
     })),
   }));
 

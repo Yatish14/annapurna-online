@@ -2,13 +2,23 @@
  * Small things the chat shows that both the browser and the server use (no server-only code here).
  */
 
-/** Questions shown on an empty chat, one tap to ask */
+/**
+ * Questions shown on an empty chat, one tap to ask. `needs`: the access it takes (lib/access.ts), so nobody is offered
+ * a question about a module they can't open, or a booking draft they couldn't confirm (suggestionsFor).
+ */
 export const SUGGESTIONS = [
-  { icon: "bookings", text: "Which bookings are on the road this week?" },
-  { icon: "rupee", text: "Who owes us money?" },
-  { icon: "chart", text: "Give me last month's report" },
-  { icon: "plus", text: "Book the Innova for Ravi Kumar, Vijayawada to Tirupati, a week from today, 3 days" },
+  { icon: "bookings", text: "Which bookings are on the road this week?", needs: "expense" },
+  { icon: "rupee", text: "Who owes us money?", needs: "expense" },
+  { icon: "chart", text: "Give me last month's report", needs: "expense" },
+  { icon: "plus", text: "Book the Innova for Ravi Kumar, Vijayawada to Tirupati, a week from today, 3 days", needs: "expense-write" },
+  { icon: "printer", text: "Which print orders are waiting?", needs: "print" },
 ] as const;
+
+/** The suggestions for someone with this access: at most four, the Expense Tracker's first */
+export function suggestionsFor(access: { print: string; expense: string }) {
+  const ok = { print: access.print !== "none", expense: access.expense !== "none", "expense-write": access.expense === "write" };
+  return SUGGESTIONS.filter((s) => ok[s.needs]).slice(0, 4);
+}
 
 /** A chat's first title: its first question, cut short (Flash-Lite writes a better one, 5.5) */
 export const titleFrom = (question: string) => {

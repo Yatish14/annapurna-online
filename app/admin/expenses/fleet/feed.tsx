@@ -11,7 +11,7 @@ import { parseFleetTab } from "./tabs";
  * ready-made cards, so they look exactly like the first batch. What's sent in is checked as the page checks its address.
  */
 export async function moreFleet(tab: string, page: number, size: number) {
-  await requireUser();
+  await requireUser("viewExpenses");
   const which = parseFleetTab(String(tab));
   const n = parsePage(String(page));
   const pageSize = parsePerPage(String(size));

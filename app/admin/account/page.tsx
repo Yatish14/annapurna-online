@@ -1,7 +1,7 @@
 import Flash from "@/components/admin/Flash";
 import PageHeader from "@/components/admin/PageHeader";
 import SubmitButton from "@/components/admin/SubmitButton";
-import { requireUser, ROLE_LABELS } from "@/lib/auth";
+import { accessLabel, requireUser } from "@/lib/auth";
 import { formatPhone, initials } from "@/lib/format";
 import { readParams, type SearchParams } from "../filters";
 import { changeOwnPassword } from "./actions";
@@ -22,7 +22,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
           <span className={`ap-avatar ap-avatar-lg ${me.role === "super_admin" ? "is-owner" : ""}`}>{initials(me.name)}</span>
           <strong>{me.name}</strong>
           <span className="ap-muted">{formatPhone(me.mobile)}</span>
-          <span className={`ap-role is-${me.role}`}>{ROLE_LABELS[me.role]}</span>
+          <span className={`ap-role is-${accessLabel(me).tone}`}>{accessLabel(me).label}</span>
         </section>
 
         <section className="ap-panel">

@@ -227,7 +227,7 @@ export default function Composer({ busy, onSend, onStop, left }: Props) {
           rows={1}
           value={text}
           placeholder={
-            !canUse ? "View only: your role can't ask questions" : listening ? "Listening…" : "Ask about bookings, money, drivers, prints…"
+            !canUse ? "View only: your access can't ask questions" : listening ? "Listening…" : "Ask about bookings, money, drivers, prints…"
           }
           aria-label="Your question"
           readOnly={!canUse}
@@ -341,7 +341,7 @@ export default function Composer({ busy, onSend, onStop, left }: Props) {
       </form>
       <p className="as-footnote">
         {!canUse
-          ? "View only: asking questions is for admins."
+          ? "View only: your access doesn't include asking questions."
           : left > 0
             ? `${left} questions left today`
             : "No questions left today. The limit resets at midnight."}{" "}

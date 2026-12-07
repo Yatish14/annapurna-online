@@ -3,17 +3,21 @@ import { logout } from "@/app/login/actions";
 import Icon, { type IconName } from "@/components/admin/Icon";
 import LinkPending from "@/components/admin/LinkPending";
 import PageHeader from "@/components/admin/PageHeader";
-import { NAV_MODULES, TABS } from "@/components/admin/nav";
-import { can, requireUser, ROLE_LABELS } from "@/lib/auth";
+import { activityLocked, modulesFor, tabsFor } from "@/components/admin/nav";
+import { accessLabel, can, requireUser } from "@/lib/auth";
 import { formatPhone, initials } from "@/lib/format";
 import { lock, LOCKED } from "@/lib/viewOnly";
 
 export const metadata = { title: "More" };
 
-/** Phones: every page that isn't a bottom tab, grouped like the desktop sidebar. Replaces the old ☰ drawer. */
+/**
+ * Phones: every page that isn't a bottom tab, grouped like the desktop sidebar. Replaces the old ☰ drawer. Only the
+ * modules this person can open (their access, lib/access.ts).
+ */
 export default async function MorePage() {
   const me = await requireUser();
-  const tabs = new Set(TABS.map((t) => t.href));
+  const tabs = new Set(tabsFor(me.access).map((t) => t.href));
+  const pill = accessLabel(me);
   const settings: Row[] = [
     { href: "/admin/users", label: "Users & roles", icon: "users", locked: can(me, "viewUsers") ? undefined : LOCKED.users },
     // Only the super admin can open the usage page, so only they see the link (same as the Assist page header)
@@ -30,7 +34,7 @@ export default async function MorePage() {
         <span className="mo-me-text">
           <strong>{me.name}</strong>
           <span>
-            {ROLE_LABELS[me.role]} · {formatPhone(me.mobile)}
+            {pill.label} · {formatPhone(me.mobile)}
           </span>
         </span>
         <LinkPending>
@@ -38,12 +42,12 @@ export default async function MorePage() {
         </LinkPending>
       </Link>
 
-      {NAV_MODULES.map((m) => (
+      {modulesFor(me.access).map((m) => (
         <Group key={m.id} title={m.label}>
           {m.items
             .filter((i) => !tabs.has(i.href))
             .map((i) => (
-              <MoreRow key={i.href} {...i} locked={i.lock === "activity" && !can(me, "viewActivity") ? LOCKED.activity : undefined} />
+              <MoreRow key={i.href} {...i} locked={i.lock === "activity" ? activityLocked(m, me.access, LOCKED.activity) : undefined} />
             ))}
         </Group>
       ))}

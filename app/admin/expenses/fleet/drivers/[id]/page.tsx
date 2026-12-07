@@ -40,7 +40,7 @@ function periodPhrase(p: Period): string {
 }
 
 export default async function DriverPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const canManage = can(user, "manageExpenses");
   const driver = await getDriver(Number((await params).id));
   if (!driver) notFound();

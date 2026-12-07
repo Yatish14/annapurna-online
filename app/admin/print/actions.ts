@@ -15,7 +15,7 @@ import { safeBack, withFlash } from "../filters";
  */
 export async function markPrinted(fileId: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await currentUser();
-  if (!user || !can(user, "managePrints")) return { ok: false, error: "Your role doesn't allow printing." };
+  if (!user || !can(user, "managePrints")) return { ok: false, error: "Your access to Printouts is read only, so you can't print." };
 
   const result = await recordPrint(Number(fileId), user.name);
   if (!result) return { ok: false, error: "That file is no longer available." };

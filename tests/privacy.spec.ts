@@ -118,7 +118,7 @@ test("strict mode: a booking's customer is typed on the card, never in the chat,
     `INSERT INTO users (mobile, name, role, password_hash, created_by) VALUES ('9000000073', 'Privacy Admin', 'admin', 'x', 'tests')
      ON CONFLICT (mobile) DO UPDATE SET name = EXCLUDED.name RETURNING id::int`,
   );
-  const user = { id: admin.id, mobile: "9000000073", name: "Privacy Admin", role: "admin" as const };
+  const user = { id: admin.id, mobile: "9000000073", name: "Privacy Admin", role: "user" as const, access: { print: "write" as const, expense: "write" as const } };
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(Date.now() + 350 * 86_400_000);
   const args = { vehicle: "Privacy Test Car", driver: "Privacy Driver Quill", start_date: day, days: 1, pickup_city: "Vijayawada", drop_city: "Guntur" };
   const out = await graph.invoke(

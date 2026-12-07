@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }) {
 }
 
 export default async function VehiclePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const canManage = can(user, "manageExpenses");
   const vehicle = await getVehicle(Number((await params).id));
   if (!vehicle) notFound();

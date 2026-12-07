@@ -34,7 +34,7 @@ const PAGES = {
 
 /** The Repairs and FASTag pages: one month of entries over every vehicle (or one), each vehicle's total, and adding */
 export default async function CostPage({ kind, searchParams }: { kind: "repair" | "fastag"; searchParams: SearchParams }) {
-  const user = await requireUser();
+  const user = await requireUser("viewExpenses");
   const canManage = can(user, "manageExpenses");
   const params = await readParams(searchParams);
   const month = parseMonth(params);

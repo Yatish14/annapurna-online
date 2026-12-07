@@ -18,7 +18,7 @@ const FLASH: Record<string, { tone: Tone; text: (d: string) => string }> = {
   conflict: { tone: "error", text: () => "Couldn't mark as booked: those dates overlap another confirmed booking for the same car." },
   "not-found": { tone: "warn", text: () => "That item was already changed by someone else. The page is now up to date." },
   invalid: { tone: "error", text: () => "That action isn't allowed here." },
-  forbidden: { tone: "error", text: () => "Your role doesn't allow that. Ask the super admin if you need access." },
+  forbidden: { tone: "error", text: () => "Your access doesn't allow that, so you're back on a page you can open. Ask the super admin if you need it." },
 
   "order-collected": { tone: "ok", text: (d) => `${d} marked as collected.` },
   "order-reopened": { tone: "ok", text: (d) => `${d} moved back from collected.` },
@@ -87,6 +87,10 @@ const FLASH: Record<string, { tone: Tone; text: (d: string) => string }> = {
   "driver-in-use": { tone: "error", text: (d) => `${d} has bookings, so they can't be deleted. Switch them off instead.` },
 
   "user-created": { tone: "ok", text: (d) => `${d} can now sign in with their mobile number and the password you set.` },
+  "access-updated": { tone: "ok", text: (d) => `${d}'s access is saved. It applies the next time they open a page.` },
+  "access-unchanged": { tone: "warn", text: () => "Their access was already like that. Nothing was changed." },
+  "access-none": { tone: "error", text: () => "Give at least one module read or write access: a user needs something they can open." },
+  "access-invalid": { tone: "error", text: () => "Choose Read & write, Read only or No access for each module." },
   "user-deleted": { tone: "ok", text: (d) => `${d} was removed and signed out.` },
   "password-reset": { tone: "ok", text: (d) => `Password changed for ${d}. They have been signed out everywhere.` },
   "user-exists": { tone: "error", text: () => "A user with that mobile number already exists." },

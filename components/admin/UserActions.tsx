@@ -4,24 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import { resetPasswordAction } from "@/app/admin/users/actions";
 import Icon from "@/components/admin/Icon";
 import SubmitButton from "@/components/admin/SubmitButton";
-import { lock } from "@/lib/viewOnly";
+import type { ModuleAccess } from "@/lib/access";
+import AccessDialog from "./AccessDialog";
 
 type Props = {
   userId: number;
   name: string;
-  showReset: boolean;
-  /** Set for roles that can't reset passwords: the button shows greyed out and says why */
-  resetLocked?: string | false;
-  /** The Remove button (a server form), shown next to Reset password */
+  /** Their access now: "Edit access" opens a window with it (AccessDialog) */
+  access: ModuleAccess;
+  /** The Remove button (a server form), shown after the others */
   children?: React.ReactNode;
 };
 
 /**
- * A user's buttons on the Users page. "Reset password" opens a small panel across the row (below the
- * buttons) with the new password, Show, Save and Cancel; Cancel or Esc closes it.
+ * A user's buttons on Users & roles (super admin only). "Edit access" opens a window with their access per module.
+ * "Reset password" opens a small panel across the row (below the buttons) with the new password, Show, Save and
+ * Cancel; Cancel or Esc closes it.
  */
-export default function UserActions({ userId, name, showReset, resetLocked, children }: Props) {
+export default function UserActions({ userId, name, access, children }: Props) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [shown, setShown] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
@@ -36,22 +38,24 @@ export default function UserActions({ userId, name, showReset, resetLocked, chil
   return (
     <>
       <div className="ap-user-actions">
-        {showReset && (
-          <button
-            type="button"
-            className={`ap-btn ap-btn-ghost ap-btn-sm${open ? " is-on" : ""}`}
-            aria-expanded={open}
-            aria-controls={`reset-${userId}`}
-            onClick={() => setOpen((o) => !o)}
-            {...lock(resetLocked)}
-          >
-            <Icon name="key" size={14} /> Reset password
-          </button>
-        )}
+        <button type="button" className="ap-btn ap-btn-ghost ap-btn-sm" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+          <Icon name="shield" size={14} /> Edit access
+        </button>
+        <button
+          type="button"
+          className={`ap-btn ap-btn-ghost ap-btn-sm${open ? " is-on" : ""}`}
+          aria-expanded={open}
+          aria-controls={`reset-${userId}`}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Icon name="key" size={14} /> Reset password
+        </button>
         {children}
       </div>
 
-      {showReset && open && (
+      {editing && <AccessDialog userId={userId} name={name} access={access} onClose={() => setEditing(false)} />}
+
+      {open && (
         <form id={`reset-${userId}`} action={resetPasswordAction} className="ap-reset-panel">
           <input type="hidden" name="id" value={userId} />
           <label className="ap-field">

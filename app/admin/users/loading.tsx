@@ -1,11 +1,11 @@
 import { Sk, SkBtn, SkField, SkLines, SkPage, SkPanel } from "@/components/admin/Skeleton";
 
-/** While Users & roles loads: the three role cards, the team, and the add-a-user form */
+/** While Users & roles loads: the four access cards, the team (each with a chip per module), and the add-a-user form */
 export default function Loading() {
   return (
-    <SkPage head={{ title: "Users & roles", subtitle: "Who can sign in to this dashboard, and what they're allowed to do." }}>
+    <SkPage head={{ title: "Users & roles", subtitle: "Who can sign in, and what each person can see and change in each module." }}>
       <section className="ap-roles" aria-hidden="true">
-        {[4, 3, 3].map((lines, i) => (
+        {[4, 3, 3, 3].map((lines, i) => (
           <div key={i} className="ap-role-card">
             <Sk w={38} h={38} />
             <Sk w={110} block className="sk-line" />
@@ -27,9 +27,12 @@ export default function Loading() {
                     <Sk w={96} />
                   </span>
                 </div>
-                <Sk w={70} h={22} round className="ap-role" />
+                <div className="ap-user-access">
+                  <Sk w={i === 0 ? 150 : 170} h={24} round />
+                  {i > 0 && <Sk w={200} h={24} round />}
+                </div>
                 <span className="ap-user-meta">
-                  <Sk w={120} />
+                  <Sk w={220} />
                 </span>
               </li>
             ))}
@@ -38,7 +41,16 @@ export default function Loading() {
         <SkPanel title={110} className="ap-create">
           <SkField label={50} />
           <SkField label={60} />
-          <SkField label={40} />
+          {/* The access picker: a card per module */}
+          <div className="ap-field" aria-hidden="true">
+            <span>
+              <Sk w={50} />
+            </span>
+            <div className="ap-access-pick">
+              <Sk w="100%" h={118} block />
+              <Sk w="100%" h={118} block />
+            </div>
+          </div>
           <SkField label={70} />
           <SkBtn w="100%" h={44} />
         </SkPanel>

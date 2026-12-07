@@ -63,4 +63,4 @@ The expense statement is a one-page PDF to send a customer. To get it, open the 
 
 ## The Activity pages
 
-Each module has an **Activity** page in the sidebar: **Printout → Activity** and **Expense Tracker → Activity**. They show who did what and when: bookings, payments, fuel and repair entries, vehicle and driver changes, PDF downloads, team changes and removals. A booking's page also has a **History** panel with everything done on that booking. Activity is for admins and the super admin only; viewers see the menu item greyed out.
+Each module has an **Activity** page in the sidebar: **Printout → Activity** and **Expense Tracker → Activity**. They show who did what and when: bookings, payments, fuel and repair entries, vehicle and driver changes, PDF downloads, team changes and removals. A booking's page also has a **History** panel with everything done on that booking. A module's Activity page is for the super admin and users with **Read & write** access to that module; with **Read only** access the menu item is greyed out.

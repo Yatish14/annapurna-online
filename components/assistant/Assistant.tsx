@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/admin/Icon";
 import { DAILY_LIMIT } from "@/lib/assistant/limits";
-import { SUGGESTIONS } from "@/lib/assistant/suggestions";
+import { suggestionsFor } from "@/lib/assistant/suggestions";
 import type { Chat } from "@/lib/assistant/types";
 import type { SpokenLanguage } from "@/lib/assistant/voice";
 import { useAssist, VIEW_ONLY } from "./AssistProvider";
@@ -24,7 +24,7 @@ type Props = {
 
 /** One view of the chats: the chat list, the open chat and the message box */
 export default function Assistant({ variant = "page", onClose, initialChat }: Props) {
-  const { firstName, canUse, canSeeUsage, notify, chats, emptyId, live, asked, send, stop, confirmDraft, cancelDraft, deleteChat, renameChat, adopt, load, reveal } = useAssist();
+  const { firstName, canUse, canSeeUsage, access, notify, chats, emptyId, live, asked, send, stop, confirmDraft, cancelDraft, deleteChat, renameChat, adopt, load, reveal } = useAssist();
   /** Viewers: buttons look greyed out but still take the click, to say why (a disabled button can't) */
   const locked = canUse ? {} : { "aria-disabled": true as const };
   const [activeId, setActiveId] = useState(initialChat?.id ?? emptyId);
@@ -224,12 +224,16 @@ export default function Assistant({ variant = "page", onClose, initialChat }: Pr
                 </span>
                 <h2>Namaste, {firstName}</h2>
                 <p>
-                  {canUse
-                    ? "Ask about bookings, money, drivers and vehicles, print orders, or how to use the admin. Before anything is saved, you'll see a draft to confirm."
-                    : "You can look around here. Asking questions and confirming drafts is for admins."}
+                  {!canUse
+                    ? "You can look around here, but your access doesn't include asking questions."
+                    : access.expense === "none"
+                      ? "Ask about print orders, or how to use the admin."
+                      : access.expense === "read"
+                        ? `Ask about bookings, money, drivers and vehicles${access.print === "none" ? "" : ", print orders"}, or how to use the admin. Your access is read only, so nothing gets changed.`
+                        : `Ask about bookings, money, drivers and vehicles${access.print === "none" ? "" : ", print orders"}, or how to use the admin. Before anything is saved, you'll see a draft to confirm.`}
                 </p>
                 <div className="as-suggest">
-                  {SUGGESTIONS.map((s) => (
+                  {suggestionsFor(access).map((s) => (
                     <button key={s.text} type="button" onClick={() => ask(s.text)} disabled={busy} {...locked}>
                       <Icon name={s.icon} size={17} />
                       <span>{s.text}</span>
