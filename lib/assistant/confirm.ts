@@ -1,7 +1,7 @@
 import type { SessionUser } from "@/lib/auth";
 import { cancelPendingDraft, claimDraft, type Draft, finishDraft, getDraft, releaseDraft } from "@/lib/assistant/draftStore";
 import { FUEL_PROBLEMS, parseFuel, saveFuel } from "@/lib/expenses/fuelInput";
-import { parsePayment, PAYMENT_PROBLEMS, savePayment } from "@/lib/expenses/paymentInput";
+import { parsePayment, partyRefused, PARTY_REFUSED, PAYMENT_PROBLEMS, savePayment } from "@/lib/expenses/paymentInput";
 import { DISCOUNT_PROBLEMS, saveDiscount } from "@/lib/expenses/discountInput";
 import { formatRupees } from "@/lib/expenses/money";
 import { checkTrip, createCheckedTrip, fromObject, parseTrip } from "@/lib/expenses/tripInput";
@@ -127,6 +127,8 @@ async function savePaymentDraft(fields: Record<string, string>, user: SessionUse
   if (!parsed.ok) return { ok: false, error: PAYMENT_PROBLEMS[parsed.problem] };
   const trip = await getTripById(Number(fields.trip_id));
   if (!trip) return { ok: false, error: "That booking no longer exists." };
+  const refused = partyRefused(trip, parsed.payment.party);
+  if (refused) return { ok: false, error: PARTY_REFUSED[refused] };
   if (!(await savePayment(trip, parsed.payment, user, "via Annapurna Assist"))) {
     return { ok: false, error: `${trip.trip_no} is cancelled, so payments can't be added to it.` };
   }

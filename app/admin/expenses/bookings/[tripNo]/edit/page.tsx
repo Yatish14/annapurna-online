@@ -4,9 +4,10 @@ import Icon from "@/components/admin/Icon";
 import PageHeader from "@/components/admin/PageHeader";
 import TripForm from "@/components/expenses/TripForm";
 import { EMPTY_TRIP } from "@/components/expenses/tripFormValues";
-import { requireUser } from "@/lib/auth";
+import { can, requireUser } from "@/lib/auth";
 import { fleetChoices } from "@/lib/expenses/fleet";
 import { getTrip, listCustomers } from "@/lib/expenses/trips";
+import { getOwner } from "@/lib/users";
 
 type Params = Promise<{ tripNo: string }>;
 
@@ -15,12 +16,15 @@ export async function generateMetadata({ params }: { params: Params }) {
 }
 
 export default async function EditTripPage({ params }: { params: Params }) {
-  await requireUser("manageExpenses");
+  const user = await requireUser("manageExpenses");
   const { tripNo } = await params;
   const [trip, { vehicles, drivers }, customers] = await Promise.all([getTrip(decodeURIComponent(tripNo)), fleetChoices(), listCustomers()]);
   if (!trip) notFound();
   const back = `/admin/expenses/bookings/${trip.trip_no}`;
   if (trip.status === "cancelled") redirect(`${back}?flash=trip-not-active`);
+  // Own use: the owner can switch it either way; another admin sees an own-use booking as it is, and can't make one
+  const ownerCan = can(user, "bookOwnUse");
+  const owner = ownerCan || trip.own_use ? await getOwner() : null;
 
   return (
     <main className="ap-page xp-formpage">
@@ -37,8 +41,10 @@ export default async function EditTripPage({ params }: { params: Params }) {
         soFar={{ received: trip.received, fuel: trip.fuel }}
         initial={{
           ...EMPTY_TRIP,
+          own_use: trip.own_use,
           vehicle_id: String(trip.vehicle_id),
-          driver_id: String(trip.driver_id),
+          // No driver: "self" (own use, the owner drove)
+          driver_id: trip.driver_id === null ? "self" : String(trip.driver_id),
           customer_name: trip.customer_name,
           customer_phone: trip.customer_phone,
           start_date: trip.start_date,
@@ -69,6 +75,8 @@ export default async function EditTripPage({ params }: { params: Params }) {
         drivers={drivers}
         customers={customers}
         cancelHref={back}
+        owner={owner}
+        ownUseLocked={!ownerCan}
       />
     </main>
   );

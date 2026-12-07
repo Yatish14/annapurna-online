@@ -34,6 +34,8 @@ const FLASH: Record<string, { tone: Tone; text: (d: string) => string }> = {
   "trip-restored": { tone: "ok", text: (d) => `${d} is active again.` },
   "restore-busy": { tone: "error", text: (d) => `Can't restore it: the vehicle has another booking on those days${d ? ` (${d})` : ""}.` },
   "trip-not-active": { tone: "error", text: () => "This booking is cancelled. Restore it first to add payments or costs." },
+  "own-use": { tone: "error", text: () => "This booking is your own use: no customer pays for it, so there's no payment to record." },
+  "no-driver": { tone: "error", text: () => "This booking has no driver (you drove it), so there's no one to pay." },
   "payment-added": { tone: "ok", text: (d) => `Payment of ${d} from the customer recorded.` },
   "driver-paid": { tone: "ok", text: (d) => `Payment of ${d} to the driver recorded.` },
   "payment-removed": { tone: "ok", text: () => "Payment removed. It stays in the list, crossed out." },

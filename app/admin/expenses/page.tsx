@@ -11,7 +11,7 @@ import { addDays, fmtRange, MONTHS_LONG, todayIST } from "@/lib/dates";
 import { listDrivers } from "@/lib/expenses/fleet";
 import { formatNumber, formatRupees } from "@/lib/expenses/money";
 import { moneyOutOf, monthSummary, outstanding, vehicleProfit, vehiclesMonth } from "@/lib/expenses/overview";
-import { balanceOf, listTrips, routeText, type Trip } from "@/lib/expenses/trips";
+import { balanceOf, driverText, listTrips, routeText, type Trip } from "@/lib/expenses/trips";
 import { reminders } from "@/lib/expenses/finance";
 import { formatPhone } from "@/lib/format";
 import { pageCount, parsePage } from "@/lib/pagination";
@@ -36,7 +36,7 @@ function TripLine({ t, extra }: { t: Trip; extra?: React.ReactNode }) {
           <strong>{t.customer_name}</strong>
         </Link>
         <span>
-          {t.vehicle_name} · {t.driver_name} · {routeText(t)} · {fmtRange(t.start_date, t.end_date)}
+          {t.vehicle_name} · {driverText(t)} · {routeText(t)} · {fmtRange(t.start_date, t.end_date)}
         </span>
       </div>
       {extra}

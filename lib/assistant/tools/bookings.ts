@@ -5,6 +5,7 @@ import { PAYMENT_METHODS } from "@/lib/expenses/money";
 import {
   balanceOf,
   driverOwed,
+  driverText,
   EXPENSE_LABELS,
   getTrip,
   kmOf,
@@ -37,7 +38,7 @@ export function bookingRow(t: Trip) {
     // Typed by people: cleaned before the model sees them (freeText, 2.15)
     customer: freeText(t.customer_name, 60),
     vehicle: freeText(t.vehicle_name, 60),
-    driver: freeText(t.driver_name, 60),
+    driver: freeText(driverText(t), 60), // "Self-driven": own use, the owner drove
     dates: fmtRangeCompact(t.start_date, t.end_date), // "12–14 Nov"
     balance: balanceOf(t), // still to collect from the customer, in rupees: total − discount − received
     start_date: t.start_date,
@@ -48,7 +49,8 @@ export function bookingRow(t: Trip) {
     discount: t.discount, // rupees off the total; null when there's none
     to_pay: payableOf(t), // what the customer pays: total − discount (null until the total is entered)
     received: t.received,
-    // Paid / Partly paid / Payment due / Total not set. Without it, a booking with no total looks fully paid (balance 0)
+    // Paid / Partly paid / Payment due / Total not set / Own use. Without it, a booking with no total looks fully paid
+    // (balance 0). Own use: the owner took the vehicle for themselves; nothing is charged, its costs are a loss.
     payment: PAY_LABELS[payState(t)],
   };
 }
@@ -92,14 +94,16 @@ export const listBookings = tool(
       "and/or by status. For 'today' or 'tomorrow' pass that date as `from` only. Each booking has its number (VB-…), " +
       "customer, vehicle, driver, dates, route, status, total, discount (rupees off the total, null if none), to_pay " +
       "(total − discount), received, balance (rupees still to collect: to_pay − received) and payment " +
-      "(Paid / Partly paid / Payment due / Total not set: when the total isn't set, the balance is unknown, not zero).",
+      "(Paid / Partly paid / Payment due / Total not set: when the total isn't set, the balance is unknown, not zero; " +
+      "Own use: the owner used the vehicle themselves, nothing is charged and its costs are a loss).",
     schema: z.object({
       status: z
         .enum(TRIP_VIEWS)
         .default("all")
         .describe(
           "upcoming = not started yet; ongoing = on the road today; completed = finished; " +
-            "due = the customer still owes money; cancelled; all = any (the default).",
+            "due = the customer still owes money; own = the owner's own use (no customer, a loss); cancelled; " +
+            "all = any (the default).",
         ),
       from: isoDate.optional().describe("First day, YYYY-MM-DD. Leave out for no start limit."),
       to: isoDate.optional().describe("Last day, YYYY-MM-DD. Leave out to mean the same day as `from`."),
@@ -142,7 +146,7 @@ export const getBooking = tool(
         driver_owed: driverOwed(trip),
         fuel: trip.fuel,
         other_expenses: trip.other, // tolls, parking…
-        profit_so_far: profitOf(trip), // received − driver amount − fuel − other expenses
+        profit_so_far: profitOf(trip), // received − driver amount − fuel − other expenses (own use: a loss, negative)
         profit_when_paid: profitWhenPaid(trip), // the same once the customer pays all of to_pay (the total less any discount)
         // Removed payments and expenses stay in the database for the record, but don't count
         payments: payments

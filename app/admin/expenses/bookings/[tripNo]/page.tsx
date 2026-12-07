@@ -17,6 +17,7 @@ import { formatNumber, formatRupees } from "@/lib/expenses/money";
 import { placeText } from "@/lib/expenses/places";
 import {
   balanceOf,
+  costOf,
   driverOwed,
   getTrip,
   kmOf,
@@ -64,7 +65,27 @@ export default async function TripPage({ params, searchParams }: { params: Param
   const payable = payableOf(trip);
   const balance = balanceOf(trip);
   const owed = driverOwed(trip);
-  const tiles = [
+  // Own use: the owner took it for themselves, nothing is charged; no driver: the owner drove it
+  const own = trip.own_use;
+  const noDriver = trip.driver_id === null;
+  const driverTile = noDriver
+    ? { label: "Driver", value: "Self-driven", sub: "No driver to pay", tone: "plum" }
+    : {
+        label: "Driver",
+        value: trip.driver_amount === null ? "Not set" : formatRupees(trip.driver_amount),
+        sub: trip.driver_amount === null ? undefined : owed > 0 ? `${formatRupees(owed)} to pay` : "Settled",
+        tone: "plum",
+      };
+  const tiles = own
+    ? [
+        { label: "Own use", value: "Nothing charged", sub: trip.customer_name, tone: "navy" },
+        driverTile,
+        { label: "Fuel", value: formatRupees(trip.fuel), tone: "gold" },
+        { label: "Other expenses", value: formatRupees(trip.other), sub: "Tolls, parking…", tone: "gold" },
+        // What it cost, taken off the profit (profitOf: received 0 − costs)
+        { label: "Loss", value: formatRupees(profit), sub: noDriver ? "Fuel + other, off the profit" : "Driver + fuel + other, off the profit", tone: "red" },
+      ]
+    : [
     {
       label: "Total",
       value: trip.total_amount === null ? "Not set" : formatRupees(trip.total_amount),
@@ -74,12 +95,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
     },
     { label: "Received", value: formatRupees(trip.received), tone: "green" },
     { label: "Balance due", value: trip.total_amount === null ? "—" : formatRupees(balance), tone: balance > 0 ? "red" : "green" },
-    {
-      label: "Driver",
-      value: trip.driver_amount === null ? "Not set" : formatRupees(trip.driver_amount),
-      sub: trip.driver_amount === null ? undefined : owed > 0 ? `${formatRupees(owed)} to pay` : "Settled",
-      tone: "plum",
-    },
+    driverTile,
     { label: "Fuel", value: formatRupees(trip.fuel), tone: "gold" },
     { label: "Other expenses", value: formatRupees(trip.other), sub: "Tolls, parking…", tone: "gold" },
     {
@@ -92,13 +108,15 @@ export default async function TripPage({ params, searchParams }: { params: Param
       tone: profit < 0 ? "red" : "green",
     },
   ];
+  // Where the Money link and the Payment button go: the customer's payments, or on own use the driver's (if any)
+  const moneyHref = !own ? "#customer-payments" : noDriver ? null : "#driver-payments";
 
   return (
     <main className="ap-page">
       <Link href="/admin/expenses/bookings" className="ap-link xp-back">
         <Icon name="arrow" size={15} className="xp-flip" /> All bookings
       </Link>
-      <PageHeader eyebrow="Expense Tracker · Booking" title={trip.trip_no} subtitle={`${trip.customer_name} · ${routeText(trip)} · ${fmtRange(trip.start_date, trip.end_date)}`}>
+      <PageHeader eyebrow="Expense Tracker · Booking" title={trip.trip_no} subtitle={`${own ? `Own use (${trip.customer_name})` : trip.customer_name} · ${routeText(trip)} · ${fmtRange(trip.start_date, trip.end_date)}`}>
         <TripBadges trip={trip} />
         {active && trip.total_amount !== null && (
           <a
@@ -136,7 +154,13 @@ export default async function TripPage({ params, searchParams }: { params: Param
       {/* Phones and tablets (admin-mobile.css; hidden on desktop): the tiles below in short, one-tap actions, and
           links to the parts of this long page */}
       <section className="xp-mobbal" aria-label="Money in short">
-        {payable === null ? (
+        {own ? (
+          <>
+            <span className="xp-mobbal-label">Own use · nothing charged</span>
+            <strong className={`xp-mobbal-big ${costOf(trip) > 0 ? "is-due" : ""}`}>{formatRupees(costOf(trip))}</strong>
+            <span className="xp-mobbal-of">cost so far, taken off the profit</span>
+          </>
+        ) : payable === null ? (
           <>
             <span className="xp-mobbal-label">Total not set</span>
             <strong className="xp-mobbal-big">{formatRupees(trip.received)}</strong>
@@ -159,7 +183,9 @@ export default async function TripPage({ params, searchParams }: { params: Param
         <div className="xp-mobbal-mini">
           <div>
             <span>Driver to pay</span>
-            <strong className={owed > 0 ? "is-due" : ""}>{trip.driver_amount === null ? "Not set" : owed > 0 ? formatRupees(owed) : "Settled"}</strong>
+            <strong className={owed > 0 ? "is-due" : ""}>
+              {noDriver ? "Self-driven" : trip.driver_amount === null ? "Not set" : owed > 0 ? formatRupees(owed) : "Settled"}
+            </strong>
           </div>
           <div>
             <span>Costs</span>
@@ -171,27 +197,42 @@ export default async function TripPage({ params, searchParams }: { params: Param
           </div>
         </div>
       </section>
+      {/* Own use: no customer to call or message (the owner is the customer); Payment is the driver's, if any */}
       <nav className="xp-quick" aria-label="Quick actions">
-        <a href={`tel:+91${trip.customer_phone}`}>
-          <span>
-            <Icon name="phone" size={20} />
-          </span>
-          Call
-        </a>
+        {!own && (
+          <a href={`tel:+91${trip.customer_phone}`}>
+            <span>
+              <Icon name="phone" size={20} />
+            </span>
+            Call
+          </a>
+        )}
+        {own && !noDriver && trip.driver_phone && (
+          <a href={`tel:+91${trip.driver_phone}`}>
+            <span>
+              <Icon name="phone" size={20} />
+            </span>
+            Call driver
+          </a>
+        )}
         {active && (
           <>
-            <a href={customerWhatsAppLink(trip)} target="_blank" rel="noopener noreferrer">
-              <span className="is-wa">
-                <Icon name="whatsapp" size={20} />
-              </span>
-              {balance > 0 ? "Send balance" : "WhatsApp"}
-            </a>
-            <a href="#customer-payments">
-              <span>
-                <Icon name="rupee" size={20} />
-              </span>
-              Payment
-            </a>
+            {!own && (
+              <a href={customerWhatsAppLink(trip)} target="_blank" rel="noopener noreferrer">
+                <span className="is-wa">
+                  <Icon name="whatsapp" size={20} />
+                </span>
+                {balance > 0 ? "Send balance" : "WhatsApp"}
+              </a>
+            )}
+            {moneyHref && (
+              <a href={moneyHref}>
+                <span>
+                  <Icon name="rupee" size={20} />
+                </span>
+                {own ? "Pay driver" : "Payment"}
+              </a>
+            )}
             <a href="#fuel">
               <span>
                 <Icon name="fuel" size={20} />
@@ -204,7 +245,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
       {/* Stays under the top bar while scrolling: each part of the page is one tap away */}
       <nav className="xp-jump" aria-label="Parts of this booking">
         <a href="#details">Details</a>
-        <a href="#customer-payments">Money</a>
+        {moneyHref && <a href={moneyHref}>Money</a>}
         <a href="#fuel">Costs</a>
         <a href="#history">History</a>
       </nav>
@@ -224,7 +265,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
           <section className="ap-panel" id="details">
             <div className="ap-panel-head">
               <h2>Booking details</h2>
-              {active && (
+              {active && !own && (
                 <a
                   href={customerWhatsAppLink(trip)}
                   target="_blank"
@@ -238,9 +279,10 @@ export default async function TripPage({ params, searchParams }: { params: Param
             </div>
             <dl className="ap-facts xp-facts">
               <div>
-                <dt>Customer</dt>
+                <dt>{own ? "Booked for" : "Customer"}</dt>
                 <dd>
                   {trip.customer_name}
+                  {own && <span className="ap-badge xp-mebadge">{user.role === "super_admin" ? "Me" : "Owner"}</span>}
                   <br />
                   <a href={`tel:+91${trip.customer_phone}`}>{formatPhone(trip.customer_phone)}</a>
                 </dd>
@@ -254,9 +296,19 @@ export default async function TripPage({ params, searchParams }: { params: Param
               <div>
                 <dt>Driver</dt>
                 <dd>
-                  <Link href={`/admin/expenses/fleet/drivers/${trip.driver_id}`}>{trip.driver_name}</Link>
-                  <br />
-                  <a href={`tel:+91${trip.driver_phone}`}>{formatPhone(trip.driver_phone)}</a>
+                  {trip.driver_id === null || trip.driver_phone === null ? (
+                    <>
+                      Self-driven
+                      <br />
+                      <span className="ap-muted">No driver: the owner drove</span>
+                    </>
+                  ) : (
+                    <>
+                      <Link href={`/admin/expenses/fleet/drivers/${trip.driver_id}`}>{trip.driver_name}</Link>
+                      <br />
+                      <a href={`tel:+91${trip.driver_phone}`}>{formatPhone(trip.driver_phone)}</a>
+                    </>
+                  )}
                 </dd>
               </div>
               <div>
@@ -286,6 +338,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
                   <dd>{placeText(trip.drop_city, trip.drop_state)}</dd>
                 </div>
               )}
+              {!own && (
               <div>
                 <dt>Referred by</dt>
                 <dd>
@@ -304,6 +357,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
                   )}
                 </dd>
               </div>
+              )}
               <div>
                 <dt>Distance</dt>
                 <dd>
@@ -358,6 +412,8 @@ export default async function TripPage({ params, searchParams }: { params: Param
                 driverAmount={trip.driver_amount}
                 discount={trip.discount}
                 locked={locked}
+                ownUse={own}
+                noDriver={noDriver}
               />
             </section>
           )}
@@ -373,6 +429,8 @@ export default async function TripPage({ params, searchParams }: { params: Param
         </div>
 
         <div className="xp-col">
+          {/* Own use: no customer payments (nothing is charged). No driver: no driver payments. */}
+          {!own && (
           <Payments
             party="customer"
             trip={trip}
@@ -384,6 +442,8 @@ export default async function TripPage({ params, searchParams }: { params: Param
             canManage={canManage}
             now={nowLocalIST()}
           />
+          )}
+          {!noDriver && (
           <Payments
             party="driver"
             trip={trip}
@@ -393,6 +453,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
             canManage={canManage}
             now={nowLocalIST()}
           />
+          )}
           {/* Fuel and other expenses belong to a booking; repairs, FASTag, EMI and insurance are the vehicle's costs */}
           <Expenses
             kind="fuel"

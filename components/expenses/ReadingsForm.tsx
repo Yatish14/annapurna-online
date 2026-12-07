@@ -17,13 +17,28 @@ type Props = {
   discount?: number | null;
   /** View only: the boxes are shown but disabled, and Save says why when pressed */
   locked?: string | false;
+  /** Own use: no total (nothing is charged) */
+  ownUse?: boolean;
+  /** No driver (own use, the owner drove): no driver amount */
+  noDriver?: boolean;
 };
 
 /**
  * The booking's km and agreed amounts. Km comes from the two odometer readings, or (switch on) is typed
  * in directly when the odometer wasn't noted. Saving one way clears the other.
  */
-export default function ReadingsForm({ tripId, odometerStart, odometerEnd, kmDirect, totalAmount, driverAmount, discount = null, locked }: Props) {
+export default function ReadingsForm({
+  tripId,
+  odometerStart,
+  odometerEnd,
+  kmDirect,
+  totalAmount,
+  driverAmount,
+  discount = null,
+  locked,
+  ownUse = false,
+  noDriver = false,
+}: Props) {
   const off = Boolean(locked);
   const [direct, setDirect] = useState(kmDirect !== null && odometerStart === null);
   const hasReadings = odometerStart !== null || odometerEnd !== null;
@@ -65,6 +80,7 @@ export default function ReadingsForm({ tripId, odometerStart, odometerEnd, kmDir
             </label>
           </>
         )}
+        {!ownUse && (
         <label className="ap-field">
           <span>Total from customer (₹)</span>
           <input
@@ -80,10 +96,13 @@ export default function ReadingsForm({ tripId, odometerStart, odometerEnd, kmDir
           />
           {discount !== null && <span className="mob-msg">Has a {formatRupees(discount)} discount: not below that</span>}
         </label>
-        <label className="ap-field">
-          <span>Amount for the driver (₹)</span>
-          <input disabled={off} type="number" name="driver_amount" inputMode="decimal" min="0" max="10000000" step="0.01" defaultValue={driverAmount ?? ""} />
-        </label>
+        )}
+        {!noDriver && (
+          <label className="ap-field">
+            <span>Amount for the driver (₹)</span>
+            <input disabled={off} type="number" name="driver_amount" inputMode="decimal" min="0" max="10000000" step="0.01" defaultValue={driverAmount ?? ""} />
+          </label>
+        )}
         <SubmitButton className="ap-btn ap-btn-gold" locked={locked}>
           <Icon name="check" size={15} /> Save
         </SubmitButton>

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity";
 import { claimDraft, finishDraft, getDraft, releaseDraft } from "@/lib/assistant/draftStore";
-import { requireUser } from "@/lib/auth";
+import { can, requireUser } from "@/lib/auth";
+import { getOwner } from "@/lib/users";
 import { isIsoDate, nowLocalIST } from "@/lib/dates";
 import { formatRupees, parseAmount, parseWhole } from "@/lib/expenses/money";
 import { cleanPlace, isState } from "@/lib/expenses/places";
@@ -27,7 +28,7 @@ import {
   type ExpenseInput,
 } from "@/lib/expenses/trips";
 import { parseFuel, saveFuel } from "@/lib/expenses/fuelInput";
-import { parsePayment, savePayment } from "@/lib/expenses/paymentInput";
+import { parsePayment, partyRefused, savePayment } from "@/lib/expenses/paymentInput";
 import { checkTrip, createCheckedTrip, fromForm, parseTrip } from "@/lib/expenses/tripInput";
 import { withFlash } from "../../filters";
 
@@ -61,10 +62,33 @@ export async function saveTrip(_prev: TripFormState, fd: FormData): Promise<Trip
   const before = id !== null ? await getTripById(id) : null;
   if (id !== null && !before) return { error: "This booking no longer exists." };
 
+  // Own use ("Me" as the customer): only the owner can book one, or turn a booking into one or back. Anyone who
+  // can edit bookings can still change the other details of an own-use booking; it stays own use.
+  const ownUse = fd.get("own_use") === "1";
+  if (ownUse !== (before?.own_use ?? false) && !can(user, "bookOwnUse")) {
+    return { error: "Only the owner can book a vehicle for their own use, or change a booking to or from it.", field: "own_use" };
+  }
+  const owner = ownUse ? await getOwner() : null;
+
   // The booking's checks live in lib/expenses/tripInput.ts, shared with Annapurna Assist's drafts
-  const parsed = parseTrip(fromForm(fd), id === null);
+  const parsed = parseTrip(fromForm(fd), id === null, owner);
   if (!parsed.ok) return { error: parsed.error, field: parsed.field };
   const { input } = parsed;
+
+  // Money already recorded that the change would leave without a place: the customer's payments on a booking turned
+  // into own use (no customer pays), or the driver's when the driver is taken off. Removed first, then changed.
+  if (before && ownUse && !before.own_use && before.received > 0) {
+    return {
+      error: `The customer has paid ${formatRupees(before.received)} for this booking. Remove their payments first to make it your own use.`,
+      field: "own_use",
+    };
+  }
+  if (before && input.driverId === null && before.driver_id !== null && before.driver_paid > 0) {
+    return {
+      error: `${before.driver_name} has been paid ${formatRupees(before.driver_paid)} for this booking. Remove those payments first to take the driver off.`,
+      field: "driver_id",
+    };
+  }
 
   // Vehicle and driver in use and free on those days (the form asks before saving with a busy driver)
   const check = await checkTrip(input, { before, allowDriverClash: fd.get("allow_driver_clash") === "1" });
@@ -166,8 +190,9 @@ export async function saveReadings(fd: FormData) {
   const odometerStart = direct ? null : parseWhole(fd.get("odometer_start"));
   const odometerEnd = direct ? null : parseWhole(fd.get("odometer_end"));
   const kmDirect = direct ? parseWhole(fd.get("km_direct")) : null;
-  const totalAmount = parseAmount(fd.get("total_amount"));
-  const driverAmount = parseAmount(fd.get("driver_amount"));
+  // Own use has no total, and a booking without a driver no driver amount (the form doesn't show them)
+  const totalAmount = trip.own_use ? null : parseAmount(fd.get("total_amount"));
+  const driverAmount = trip.driver_id === null ? null : parseAmount(fd.get("driver_amount"));
   if (odometerStart === "invalid" || odometerEnd === "invalid") redirect(withFlash(back, "odometer-invalid") + "#readings");
   if (kmDirect === "invalid" || (kmDirect !== null && kmDirect > 999999)) redirect(withFlash(back, "km-invalid") + "#readings");
   if (totalAmount === "invalid" || driverAmount === "invalid") redirect(withFlash(back, "amount-invalid") + "#readings");
@@ -251,6 +276,9 @@ export async function recordPayment(fd: FormData) {
   const parsed = parsePayment(fromForm(fd));
   if (!parsed.ok) redirect(withFlash(back, parsed.problem) + anchor);
   const { payment } = parsed;
+  // None from a customer on own use, none to a driver when there isn't one (the page doesn't offer them)
+  const refused = partyRefused(trip, payment.party);
+  if (refused) redirect(withFlash(back, refused) + anchor);
   if (!(await savePayment(trip, payment, user))) redirect(withFlash(back, "trip-not-active") + anchor);
   refresh();
   redirect(withFlash(back, party === "driver" ? "driver-paid" : "payment-added", formatRupees(payment.amount).replace("₹", "Rs ")) + anchor);

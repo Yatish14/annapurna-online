@@ -820,6 +820,30 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .xp-switch strong { display: block; font-size: .92rem; }
 .xp-switch small { font-size: .8rem; color: var(--ink-soft); }
 
+/* Booked for: a customer, or the owner themselves (own use). Two halves of one pill, the chosen one filled. */
+.xp-forwho { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 16px; padding: 4px; border-radius: 14px; background: var(--ivory-2); border: 1px solid var(--line); }
+.xp-forwho:focus { outline: none; }
+.xp-forwho button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 12px;
+  border: 0; border-radius: 11px; background: transparent; color: var(--ink-soft); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.xp-forwho button small { font-size: .72rem; font-weight: 700; opacity: .75; }
+.xp-forwho button:hover { color: var(--ink); }
+.xp-forwho button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(10,24,56,.08), 0 4px 12px -6px rgba(10,24,56,.25); }
+.xp-forwho button[aria-checked="true"] svg { color: var(--gold-600); }
+.xp-forwho button:focus-visible { outline: 2px solid var(--navy-800); outline-offset: 2px; }
+/* The owner as the customer: their avatar, name tagged Me, mobile, and what own use means */
+.xp-ownercard { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #fffaf0, var(--ivory)); border: 1px solid rgba(201,162,74,.35); }
+.xp-ownercard p { margin: 0; }
+.xp-ownercard strong { font-size: 1rem; }
+.xp-ownercard .ap-muted { font-size: .86rem; }
+.xp-mebadge { margin-left: 4px; padding: 2px 8px; background: linear-gradient(135deg, var(--gold-300), var(--gold-500)); color: var(--navy-950); vertical-align: 1px; }
+.xp-ownnote, .xp-ownloss { display: flex; align-items: flex-start; gap: 7px; font-size: .84rem; font-weight: 600; color: var(--warn); }
+.xp-ownnote { grid-column: 1 / -1; margin-top: 8px !important; padding-top: 10px; border-top: 1px dashed rgba(201,162,74,.4); }
+.xp-ownnote svg, .xp-ownloss svg { flex-shrink: 0; margin-top: 2px; }
+.xp-ownloss { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--warn-bg); }
+
 /* City picker */
 .xp-combo { position: relative; display: grid; gap: 6px; }
 .xp-combo-list {
@@ -846,6 +870,7 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .xp-pay.is-partial { background: #fff1d6; color: #9a5b00; }
 .xp-pay.is-due { background: var(--err-bg); color: var(--err); }
 .xp-pay.is-unset { background: #eef0f4; color: #5b6478; }
+.xp-pay.is-own { background: var(--gold-200); color: #6f5114; }
 
 /* Booking cards */
 /* Each booking keeps its colour: --phase is the stripe on the left; on hover the stripe turns to the lighter

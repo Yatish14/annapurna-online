@@ -8,17 +8,26 @@ import { placeText } from "./places";
 /** Where a booking is, from its dates (or cancelled) */
 export type TripPhase = "upcoming" | "ongoing" | "completed" | "cancelled";
 
-/** How much of the total the customer has paid ("unset": the total isn't entered yet) */
-export type PayState = "paid" | "partial" | "due" | "unset";
+/**
+ * How much of the total the customer has paid ("unset": the total isn't entered yet; "own": the owner's own use,
+ * nothing to pay)
+ */
+export type PayState = "paid" | "partial" | "due" | "unset" | "own";
 
 export type Trip = {
   id: number;
   trip_no: string;
   vehicle_id: number;
   vehicle_name: string;
-  driver_id: number;
-  driver_name: string;
-  driver_phone: string;
+  /** Null: no driver, the owner drove it themselves (own use only) */
+  driver_id: number | null;
+  driver_name: string | null;
+  driver_phone: string | null;
+  /**
+   * Own use: the owner (super admin) took the vehicle for themselves. The customer is the owner, there's no total,
+   * discount or referrer, and the booking's costs are a loss.
+   */
+  own_use: boolean;
   customer_name: string;
   customer_phone: string;
   start_date: string;
@@ -62,7 +71,9 @@ export type Trip = {
 
 export type TripInput = {
   vehicleId: number;
-  driverId: number;
+  /** Null: no driver (own use only) */
+  driverId: number | null;
+  ownUse: boolean;
   customerName: string;
   customerPhone: string;
   startDate: string;
@@ -109,7 +120,8 @@ export function payableOf(t: Pick<Trip, "total_amount"> & { discount?: number | 
   return Math.max(t.total_amount - (t.discount ?? 0), 0);
 }
 
-export function payState(t: Pick<Trip, "total_amount" | "received"> & { discount?: number | null }): PayState {
+export function payState(t: Pick<Trip, "total_amount" | "received"> & { discount?: number | null; own_use?: boolean }): PayState {
+  if (t.own_use) return "own";
   const payable = payableOf(t);
   if (payable === null) return "unset";
   if (t.received >= payable) return "paid";
@@ -121,7 +133,21 @@ export const PAY_LABELS: Record<PayState, string> = {
   partial: "Partly paid",
   due: "Payment due",
   unset: "Total not set",
+  own: "Own use",
 };
+
+/** In place of a driver's name on an own-use booking without one */
+export const SELF_DRIVEN = "Self-driven";
+
+/** The booking's driver, or "Self-driven" (own use without a driver) */
+export function driverText(t: Pick<Trip, "driver_name">): string {
+  return t.driver_name ?? SELF_DRIVEN;
+}
+
+/** What an own-use booking cost: the driver amount, fuel and other expenses (its loss, as a positive number) */
+export function costOf(t: Pick<Trip, "driver_amount" | "fuel" | "other">): number {
+  return (t.driver_amount ?? 0) + t.fuel + t.other;
+}
 
 export const PHASE_LABELS: Record<TripPhase, string> = {
   upcoming: "Upcoming",
@@ -151,13 +177,20 @@ export function driverOwed(t: Pick<Trip, "driver_amount" | "driver_paid">): numb
  * received from the customer − driver amount − fuel − other expenses (tolls, parking…).
  * The driver amount is the agreed one (not only what's paid yet), so an unpaid driver doesn't inflate it.
  * Repairs, FASTag, EMI and insurance are the vehicle's costs: they count in the vehicle's profit, not a booking's.
+ * An own-use booking receives nothing, so its profit is its costs as a loss (−costOf), and it lowers every total.
  */
 export function profitOf(t: Pick<Trip, "received" | "driver_amount" | "fuel" | "other">): number {
   return t.received - (t.driver_amount ?? 0) - t.fuel - t.other;
 }
 
-/** The profit once the customer pays all they owe (the total less any discount); null until the total is entered */
-export function profitWhenPaid(t: Pick<Trip, "total_amount" | "driver_amount" | "fuel" | "other"> & { discount?: number | null }): number | null {
+/**
+ * The profit once the customer pays all they owe (the total less any discount); null until the total is entered.
+ * Own use: nothing is ever paid, so it's the loss already (−costOf).
+ */
+export function profitWhenPaid(
+  t: Pick<Trip, "total_amount" | "driver_amount" | "fuel" | "other"> & { discount?: number | null; own_use?: boolean },
+): number | null {
+  if (t.own_use) return -costOf(t);
   const payable = payableOf(t);
   if (payable === null) return null;
   return payable - (t.driver_amount ?? 0) - t.fuel - t.other;
@@ -179,7 +212,7 @@ const TRIP_COLUMNS = `
          t.pickup_state, t.pickup_city, t.drop_state, t.drop_city, t.round_trip, t.dest_state, t.dest_city,
          t.referrer_name, t.referrer_phone, t.odometer_start, t.odometer_end, t.km_direct,
          t.total_amount::float8 AS total_amount, t.discount::float8 AS discount, t.discount_reason,
-         t.driver_amount::float8 AS driver_amount, t.notes, t.status, t.is_sample,
+         t.driver_amount::float8 AS driver_amount, t.notes, t.status, t.is_sample, t.own_use,
          CASE WHEN t.status = 'cancelled' THEN 'cancelled'
               WHEN t.start_date > ${TODAY} THEN 'upcoming'
               WHEN t.end_date < ${TODAY} THEN 'completed'
@@ -188,11 +221,14 @@ const TRIP_COLUMNS = `
          to_char(t.created_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY, HH12:MI AM') AS created_ist,
          to_char(t.updated_at AT TIME ZONE 'Asia/Kolkata', 'DD Mon YYYY, HH12:MI AM') AS updated_ist`;
 
-/** Bookings with their vehicle, driver, payment totals (pay.*) and fuel and other expense totals (cost.*) */
+/**
+ * Bookings with their vehicle, driver (none on an own-use booking the owner drove), payment totals (pay.*) and fuel
+ * and other expense totals (cost.*)
+ */
 const TRIP_FROM = `
   FROM trips t
   JOIN vehicles v ON v.id = t.vehicle_id
-  JOIN drivers d ON d.id = t.driver_id
+  LEFT JOIN drivers d ON d.id = t.driver_id
   CROSS JOIN LATERAL (
     SELECT coalesce(sum(p.amount) FILTER (WHERE p.party = 'customer'), 0)::float8 AS received,
            coalesce(sum(p.amount) FILTER (WHERE p.party = 'driver'), 0)::float8 AS driver_paid
@@ -218,7 +254,7 @@ export async function getTripById(id: number): Promise<Trip | null> {
   return row ?? null;
 }
 
-export const TRIP_VIEWS = ["upcoming", "ongoing", "completed", "due", "cancelled", "all"] as const;
+export const TRIP_VIEWS = ["upcoming", "ongoing", "completed", "due", "own", "cancelled", "all"] as const;
 export type TripView = (typeof TRIP_VIEWS)[number];
 
 const VIEW_WHERE: Record<TripView, string> = {
@@ -227,6 +263,8 @@ const VIEW_WHERE: Record<TripView, string> = {
   completed: `t.status = 'booked' AND t.end_date < ${TODAY}`,
   // Owes: received less than total − discount (as balanceOf)
   due: `t.status = 'booked' AND t.total_amount IS NOT NULL AND pay.received < t.total_amount - coalesce(t.discount, 0)`,
+  // The owner's own use (not cancelled)
+  own: `t.status = 'booked' AND t.own_use`,
   cancelled: `t.status = 'cancelled'`,
   all: `true`,
 };
@@ -236,6 +274,7 @@ const VIEW_ORDER: Record<TripView, string> = {
   ongoing: "t.end_date ASC, t.id ASC",
   completed: "t.end_date DESC, t.id DESC",
   due: "t.start_date ASC, t.id ASC",
+  own: "t.start_date DESC, t.id DESC",
   cancelled: "t.start_date DESC, t.id DESC",
   all: "t.start_date DESC, t.id DESC",
 };
@@ -289,6 +328,9 @@ export async function listTrips(
       `d.name ILIKE ${like}`,
       `v.name ILIKE ${like}`,
       `t.referrer_name ILIKE ${like}`,
+      // "own use" or "self-driven" (or part of them) find the owner's own-use bookings, and those without a driver
+      `(t.own_use AND 'own use' ILIKE ${like})`,
+      `(t.driver_id IS NULL AND '${SELF_DRIVEN}' ILIKE ${like})`,
     ];
     // Any digits typed on their own ("06", "98490 12345", "+91 …") are also looked for in mobile numbers.
     // Not for "VB-0001" (a booking number) or text with letters ("Ravi 2").
@@ -321,13 +363,13 @@ export type CustomerChoice = { name: string; phone: string; bookings: number; la
 
 /**
  * Everyone who has booked before, one per mobile number, with the name used on their latest booking:
- * the choices in the booking form's "Customer name" box. Most recent customers first.
+ * the choices in the booking form's "Customer name" box. Most recent customers first. Not the owner's own use.
  */
 export async function listCustomers(limit = 3000): Promise<CustomerChoice[]> {
   return query<CustomerChoice>(
     `SELECT (array_agg(customer_name ORDER BY start_date DESC, id DESC))[1] AS name, customer_phone AS phone,
             count(*)::int AS bookings, max(start_date)::text AS "lastDate"
-     FROM trips GROUP BY customer_phone ORDER BY max(start_date) DESC, customer_phone LIMIT $1`,
+     FROM trips WHERE NOT own_use GROUP BY customer_phone ORDER BY max(start_date) DESC, customer_phone LIMIT $1`,
     [limit],
   );
 }
@@ -390,8 +432,8 @@ export async function createTrip(
          INSERT INTO trips (vehicle_id, driver_id, customer_name, customer_phone, start_date, end_date,
                             pickup_state, pickup_city, drop_state, drop_city, round_trip, dest_state, dest_city,
                             referrer_name, referrer_phone, notes, odometer_start, total_amount, driver_amount, created_by,
-                            odometer_end, km_direct, discount, discount_reason)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $26, $27, $28, $29)
+                            odometer_end, km_direct, discount, discount_reason, own_use)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $26, $27, $28, $29, $30)
          RETURNING id, trip_no
        ), adv AS (
          INSERT INTO trip_payments (trip_id, party, amount, method, paid_at, note, created_by)
@@ -407,7 +449,7 @@ export async function createTrip(
         input.referrerName, input.referrerPhone, input.notes, readings.odometerStart, readings.totalAmount, readings.driverAmount,
         by, advance?.amount ?? null, advance?.method ?? "cash", fuel?.amount ?? null, fuel?.spentOn ?? null, fuel?.litres ?? null,
         readings.odometerEnd, readings.kmDirect, readings.discount?.amount ?? null,
-        readings.discount?.amount ? readings.discount.reason : null,
+        readings.discount?.amount ? readings.discount.reason : null, input.ownUse,
       ],
     );
     return { ok: true, trip_no: row.trip_no };
@@ -421,12 +463,13 @@ const dateText = (t: { start_date: string; end_date: string }) => fmtRange(t.sta
 const orNone = (s: string | null | undefined) => s || "none";
 
 /** What changed between the saved booking and the edited one, for the activity log */
-function describeChanges(before: Trip, after: TripInput, names: { vehicle: string; driver: string }): string[] {
+function describeChanges(before: Trip, after: TripInput, names: { vehicle: string; driver: string | null }): string[] {
   const changes: string[] = [];
   const add = (label: string, from: string, to: string) => from !== to && changes.push(`${label}: ${from} → ${to}`);
+  add("Booked for", before.own_use ? "Own use" : "A customer", after.ownUse ? "Own use" : "A customer");
   add("Customer", `${before.customer_name} (${before.customer_phone})`, `${after.customerName} (${after.customerPhone})`);
   add("Vehicle", before.vehicle_name, names.vehicle);
-  add("Driver", before.driver_name, names.driver);
+  add("Driver", driverText(before), names.driver ?? SELF_DRIVEN);
   add("Dates", dateText(before), dateText({ start_date: after.startDate, end_date: after.endDate }));
   add("Pickup", placeText(before.pickup_city, before.pickup_state), placeText(after.pickupCity, after.pickupState));
   add("Drop", placeText(before.drop_city, before.drop_state), placeText(after.dropCity, after.dropState));
@@ -446,11 +489,14 @@ export type UpdateResult =
   | { ok: false; reason: "missing" }
   | { ok: false; reason: "vehicle-busy"; clash: Clash | null };
 
-/** Saves edited booking details. Its fuel and other expenses move with it to a new vehicle. */
+/**
+ * Saves edited booking details. Its fuel and other expenses move with it to a new vehicle. Made own use, it loses
+ * its total and discount (nothing is charged); left without a driver, its driver amount (no one to pay).
+ */
 export async function updateTrip(id: number, input: TripInput, by: string): Promise<UpdateResult> {
   const before = await getTripById(id);
   if (!before) return { ok: false, reason: "missing" };
-  const [names] = await query<{ vehicle: string; driver: string }>(
+  const [names] = await query<{ vehicle: string; driver: string | null }>(
     `SELECT (SELECT name FROM vehicles WHERE id = $1) AS vehicle, (SELECT name FROM drivers WHERE id = $2) AS driver`,
     [input.vehicleId, input.driverId],
   );
@@ -462,6 +508,11 @@ export async function updateTrip(id: number, input: TripInput, by: string): Prom
          UPDATE trips SET vehicle_id = $2, driver_id = $3, customer_name = $4, customer_phone = $5,
                 start_date = $6, end_date = $7, pickup_state = $8, pickup_city = $9, drop_state = $10, drop_city = $11,
                 round_trip = $12, dest_state = $13, dest_city = $14, referrer_name = $15, referrer_phone = $16, notes = $17,
+                own_use = $19,
+                total_amount = CASE WHEN $19 THEN NULL ELSE total_amount END,
+                discount = CASE WHEN $19 THEN NULL ELSE discount END,
+                discount_reason = CASE WHEN $19 THEN NULL ELSE discount_reason END,
+                driver_amount = CASE WHEN $3::bigint IS NULL THEN NULL ELSE driver_amount END,
                 updated_at = now(), updated_by = $18
          WHERE id = $1 RETURNING id, vehicle_id
        )
@@ -469,7 +520,7 @@ export async function updateTrip(id: number, input: TripInput, by: string): Prom
       [
         id, input.vehicleId, input.driverId, input.customerName, input.customerPhone, input.startDate, input.endDate,
         input.pickupState, input.pickupCity, input.dropState, input.dropCity, input.roundTrip, input.destState, input.destCity,
-        input.referrerName, input.referrerPhone, input.notes, by,
+        input.referrerName, input.referrerPhone, input.notes, by, input.ownUse,
       ],
     );
   } catch (err) {
@@ -611,7 +662,12 @@ export async function addPayment(
   by: string,
 ): Promise<{ trip_no: string } | null> {
   const [row] = await query<{ trip_no: string }>(
-    `WITH t AS (SELECT id, trip_no FROM trips WHERE id = $1 AND status = 'booked'),
+    `WITH t AS (
+       SELECT id, trip_no FROM trips
+       WHERE id = $1 AND status = 'booked'
+         -- Nothing from a customer on own use, and nothing to a driver when there's none (as the database's own rule)
+         AND ($2 <> 'customer' OR NOT own_use) AND ($2 <> 'driver' OR driver_id IS NOT NULL)
+     ),
      ins AS (
        INSERT INTO trip_payments (trip_id, party, amount, method, paid_at, note, created_by)
        SELECT id, $2, $3, $4, $5::timestamp AT TIME ZONE 'Asia/Kolkata', $6, $7 FROM t

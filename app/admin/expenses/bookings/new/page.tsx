@@ -4,16 +4,22 @@ import PageHeader from "@/components/admin/PageHeader";
 import TripForm from "@/components/expenses/TripForm";
 import { EMPTY_TRIP, valuesFromDraft } from "@/components/expenses/tripFormValues";
 import { getDraft } from "@/lib/assistant/draftStore";
-import { requireUser } from "@/lib/auth";
+import { can, requireUser } from "@/lib/auth";
 import { fleetChoices } from "@/lib/expenses/fleet";
 import { listCustomers } from "@/lib/expenses/trips";
+import { getOwner } from "@/lib/users";
 import type { SearchParams } from "../../../filters";
 
 export const metadata = { title: "New booking · Expense Tracker" };
 
 export default async function NewTripPage({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser("manageExpenses");
-  const [{ vehicles, drivers }, customers] = await Promise.all([fleetChoices(), listCustomers()]);
+  // The owner can book for themselves ("Me", own use): the form gets their name and mobile for it
+  const [{ vehicles, drivers }, customers, owner] = await Promise.all([
+    fleetChoices(),
+    listCustomers(),
+    can(user, "bookOwnUse") ? getOwner() : null,
+  ]);
 
   // ?draft=…: "Open in form" on an Annapurna Assist draft (4.8). The address has only the draft's id; its values
   // come from the server, and only for the admin who asked for it (another admin's draft is "not found").
@@ -61,6 +67,7 @@ export default async function NewTripPage({ searchParams }: { searchParams: Sear
         customers={customers}
         cancelHref="/admin/expenses/bookings"
         fromDraft={fill?.id}
+        owner={owner}
       />
     </main>
   );

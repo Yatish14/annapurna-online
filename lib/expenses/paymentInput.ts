@@ -35,9 +35,23 @@ export function parsePayment(get: Get): { ok: true; payment: PaymentInput } | { 
   return { ok: true, payment: { party, amount, method, paidAt, note } };
 }
 
+/** Why this booking can't take a payment from or to this party: own use (no customer pays) or no driver to pay */
+export function partyRefused(trip: Pick<Trip, "own_use" | "driver_id">, party: Party): "own-use" | "no-driver" | null {
+  if (party === "customer" && trip.own_use) return "own-use";
+  if (party === "driver" && trip.driver_id === null) return "no-driver";
+  return null;
+}
+
+/** The same in words, for the assistant */
+export const PARTY_REFUSED: Record<"own-use" | "no-driver", string> = {
+  "own-use": "This booking is the owner's own use: no customer pays for it, so there's no payment to record.",
+  "no-driver": "This booking has no driver (the owner drove it), so there's no one to pay.",
+};
+
 /**
  * Saves the payment and records it in the activity log. False if the booking is cancelled (payments can't be
- * added to it). `via` ends the log entry, e.g. "via Annapurna Assist".
+ * added to it), or the payment's party can't have one on it (partyRefused: check that first to say why).
+ * `via` ends the log entry, e.g. "via Annapurna Assist".
  */
 export async function savePayment(
   trip: Pick<Trip, "id" | "trip_no" | "driver_name">,

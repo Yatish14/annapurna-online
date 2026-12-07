@@ -7,6 +7,8 @@ export const TRIP_TABS: { id: TripView; label: string }[] = [
   { id: "ongoing", label: "On trip" },
   { id: "completed", label: "Completed" },
   { id: "due", label: "Payment due" },
+  // The owner's own use: the vehicle taken for themselves (a loss, not income)
+  { id: "own", label: "Own use" },
   { id: "cancelled", label: "Cancelled" },
 ];
 

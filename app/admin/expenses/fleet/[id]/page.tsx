@@ -13,7 +13,7 @@ import { LOCKED } from "@/lib/viewOnly";
 import { fmtRange, fmtShort, todayIST } from "@/lib/dates";
 import { getVehicle } from "@/lib/expenses/fleet";
 import { formatNumber, formatRupees } from "@/lib/expenses/money";
-import { PHASE_LABELS, routeText, vehicleExpenses, vehicleTrips } from "@/lib/expenses/trips";
+import { driverText, PHASE_LABELS, routeText, vehicleExpenses, vehicleTrips } from "@/lib/expenses/trips";
 import { pageCount, PAGE_SIZE, parsePage } from "@/lib/pagination";
 import { readParams, type SearchParams } from "../../../filters";
 import { editVehicle, vehicleStatus } from "../actions";
@@ -199,7 +199,7 @@ export default async function VehiclePage({ params, searchParams }: { params: Pa
                     <strong>{t.customer_name}</strong>
                   </Link>
                   <span>
-                    {routeText(t)} · {fmtRange(t.start_date, t.end_date)} · {t.driver_name}
+                    {routeText(t)} · {fmtRange(t.start_date, t.end_date)} · {driverText(t)}
                   </span>
                 </div>
                 <span className={`ap-badge xp-phase is-${t.phase}`}>{PHASE_LABELS[t.phase]}</span>

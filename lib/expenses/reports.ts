@@ -5,6 +5,7 @@ import { vehicleProfit, vehiclesMonth } from "./overview";
 import {
   balanceOf,
   driversMonth,
+  driverText,
   EXPENSE_LABELS,
   expensesIn,
   kmOf,
@@ -154,6 +155,9 @@ async function bookingsReport(month: string): Promise<Report> {
   const discounts = sum(booked, (t) => t.discount);
   const billed = sum(booked, payableOf);
   const withDiscount = booked.filter((t) => t.discount !== null).length;
+  // The owner's own use: nothing received, so what they cost is a loss (already in the bookings profit)
+  const own = booked.filter((t) => t.own_use);
+  const ownLoss = -sum(own, profitOf);
 
   return {
     tab: "bookings",
@@ -174,6 +178,9 @@ async function bookingsReport(month: string): Promise<Report> {
       { label: "Driver pay", value: sum(booked, (t) => t.driver_amount), money: true, tone: "plum" },
       { label: "Fuel", value: sum(booked, (t) => t.fuel), money: true, tone: "gold" },
       { label: "Other expenses", value: sum(booked, (t) => t.other), money: true, sub: "Tolls, parking…", tone: "gold" },
+      ...(own.length
+        ? [{ label: "Own use", value: ownLoss, money: true, sub: `${plural(own.length, "booking")}, a loss`, tone: "red" as const }]
+        : []),
       {
         label: "Bookings profit",
         value: profit,
@@ -209,7 +216,8 @@ async function bookingsReport(month: string): Promise<Report> {
         rows: booked.map((t) => ({
           href: `/admin/expenses/bookings/${t.trip_no}`,
           cells: [
-            t.trip_no, fmtRangeCompact(t.start_date, t.end_date), t.customer_name, wentTo(t), t.vehicle_name, t.driver_name, kmOf(t),
+            t.trip_no, fmtRangeCompact(t.start_date, t.end_date), t.own_use ? `${t.customer_name} (own use)` : t.customer_name,
+            wentTo(t), t.vehicle_name, driverText(t), kmOf(t),
             t.total_amount, t.discount, t.received, balanceOf(t), t.driver_amount, t.fuel, t.other, profitOf(t),
           ],
         })),
@@ -237,6 +245,7 @@ async function bookingsReport(month: string): Promise<Report> {
     notes: [
       "Bookings profit = received from the customer − driver pay − fuel − other expenses (tolls, parking…), for bookings starting in the month.",
       "Balance = total − discount − received. Billed is the totals less discounts: what the customers pay.",
+      "Own use: the owner took the vehicle for themselves. Nothing is received, so its driver pay, fuel and other expenses are a loss in the bookings profit.",
       "Total profit = bookings profit − repairs − FASTag − EMI − insurance. Repairs, FASTag, EMI and insurance count in the month of the date entered on them (an EMI paid on 5 Oct counts in October).",
       ...(cancelled ? [`${plural(cancelled, "cancelled booking")} ${cancelled === 1 ? "isn't" : "aren't"} listed or counted.`] : []),
     ],
@@ -248,7 +257,8 @@ async function bookingsReport(month: string): Promise<Report> {
 
 /** For each customer (by mobile number): their bookings starting in the month, what they were billed, have paid and still owe */
 async function customersReport(month: string): Promise<Report> {
-  const booked = (await tripsStartingIn(month)).filter((t) => t.status === "booked");
+  // The owner's own use isn't a customer's booking: nothing was billed or is owed
+  const booked = (await tripsStartingIn(month)).filter((t) => t.status === "booked" && !t.own_use);
   const byPhone = new Map<string, Trip[]>();
   for (const t of booked) byPhone.set(t.customer_phone, [...(byPhone.get(t.customer_phone) ?? []), t]);
   const customers = [...byPhone].map(([phone, trips]) => ({

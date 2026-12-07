@@ -25,6 +25,8 @@ const PERMISSIONS = {
   managePrints: ["super_admin", "admin"],
   /** Expense Tracker: vehicles, drivers, bookings, payments, fuel and repairs */
   manageExpenses: ["super_admin", "admin"],
+  /** Book a vehicle for their own use ("Me" as the customer), or switch a booking to or from own use */
+  bookOwnUse: ["super_admin"],
   viewUsers: ["super_admin", "admin"],
   /** Annapurna Assist: ask questions, start chats, confirm drafts. Every role can open it; others get it view only. */
   useAssistant: ["super_admin", "admin"],

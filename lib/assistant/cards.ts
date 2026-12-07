@@ -22,6 +22,7 @@ const TAB_NAMES: Record<TripView, string> = {
   ongoing: "Bookings on the road",
   completed: "Completed bookings",
   due: "Bookings with payment due",
+  own: "Own-use bookings",
   cancelled: "Cancelled bookings",
 };
 

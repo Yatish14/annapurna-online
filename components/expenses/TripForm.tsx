@@ -28,6 +28,12 @@ type Props = {
   /** A new booking filled in from Annapurna Assist's draft (its id): saving it uses up the draft, so the chat's
    *  Confirm can't save the same booking a second time (4.8) */
   fromDraft?: string;
+  /**
+   * The owner (the super admin), when own use can be shown: to the owner, who gets "A customer | Me (own use)", or
+   * on an own-use booking opened by another admin, who sees it as is (ownUseLocked: they can't switch it)
+   */
+  owner?: { name: string; mobile: string } | null;
+  ownUseLocked?: boolean;
 };
 
 /** The list from the server plus any added on this form (the server list has them too after its refresh) */
@@ -56,7 +62,21 @@ const stepOf = (el: Element | null | undefined) => Number(el?.closest("[data-ste
 /** Shown? A field on a step that's hidden has no boxes on the screen */
 const isShown = (el: Element) => el.getClientRects().length > 0;
 
-export default function TripForm({ tripId, initial, vehicles: serverVehicles, drivers: serverDrivers, customers, cancelHref, soFar, fromDraft }: Props) {
+/** The driver choice for "No driver: I'll drive it" (as lib/expenses/tripInput.ts SELF_DRIVER) */
+const SELF = "self";
+
+export default function TripForm({
+  tripId,
+  initial,
+  vehicles: serverVehicles,
+  drivers: serverDrivers,
+  customers,
+  cancelHref,
+  soFar,
+  fromDraft,
+  owner = null,
+  ownUseLocked = false,
+}: Props) {
   const isNew = tripId === undefined;
   const [v, setV] = useState<TripFormValues>(initial);
   const [step, setStep] = useState(1);
@@ -87,10 +107,31 @@ export default function TripForm({ tripId, initial, vehicles: serverVehicles, dr
   const paymentMax = payable !== null ? String(Math.max(payable - received, 0)) : "10000000";
   const off = (active: boolean) => (active ? "" : " (switched off)");
   const vehicleOptions = vehicleChoices.map((x) => ({ value: String(x.id), label: x.name + off(x.active) }));
-  const driverOptions = driverChoices.map((x) => ({
-    value: String(x.id),
-    label: `${x.name} · ${x.phone.slice(0, 5)} ${x.phone.slice(5)}${off(x.active)}`,
-  }));
+  // Own use: the owner can also drive it themselves (no driver), first in the list
+  const ownUse = Boolean(owner) && v.own_use;
+  const selfDriven = ownUse && v.driver_id === SELF;
+  const driverOptions = [
+    ...(ownUse ? [{ value: SELF, label: "No driver: I'll drive it" }] : []),
+    ...driverChoices.map((x) => ({
+      value: String(x.id),
+      label: `${x.name} · ${x.phone.slice(0, 5)} ${x.phone.slice(5)}${off(x.active)}`,
+    })),
+  ];
+  /**
+   * A customer, or Me (own use). Back to a customer, "No driver" isn't a choice any more, and an own-use booking's
+   * customer (the owner) is cleared for the real one.
+   */
+  const setOwnUse = (on: boolean) =>
+    setV((old) => {
+      const wasOwner = !on && old.customer_phone === owner?.mobile;
+      return {
+        ...old,
+        own_use: on,
+        driver_id: !on && old.driver_id === SELF ? "" : old.driver_id,
+        customer_name: wasOwner ? "" : old.customer_name,
+        customer_phone: wasOwner ? "" : old.customer_phone,
+      };
+    });
   const methodOptions = Object.entries(PAYMENT_METHODS).map(([value, label]) => ({ value, label }));
   // A field to put the cursor in (dropdowns: their visible box, not the hidden value)
   const fieldEl = (name: string) =>
@@ -225,6 +266,38 @@ export default function TripForm({ tripId, initial, vehicles: serverVehicles, dr
           <h2>
             <Icon name="users" size={18} /> Customer
           </h2>
+          {owner && <input type="hidden" name="own_use" value={ownUse ? "1" : ""} />}
+          {/* The owner chooses who it's for: a customer, or themselves (own use). Another admin editing an own-use
+              booking sees only the owner's card. */}
+          {owner && !ownUseLocked && (
+            <div className="xp-forwho" role="radiogroup" aria-label="Booked for" data-for="own_use" tabIndex={-1}>
+              <button type="button" role="radio" aria-checked={!ownUse} onClick={() => setOwnUse(false)}>
+                <Icon name="users" size={16} /> A customer
+              </button>
+              <button type="button" role="radio" aria-checked={ownUse} onClick={() => setOwnUse(true)}>
+                <Icon name="crown" size={16} /> Me <small>own use</small>
+              </button>
+            </div>
+          )}
+          {ownUse && owner ? (
+            <div className="xp-ownercard">
+              <span className="ap-avatar is-owner" aria-hidden="true">
+                {owner.name.trim().charAt(0).toUpperCase()}
+              </span>
+              <div>
+                <p>
+                  <strong>{owner.name}</strong> <span className="ap-badge xp-mebadge">{ownUseLocked ? "Owner" : "Me"}</span>
+                </p>
+                <p className="ap-muted">
+                  {owner.mobile.slice(0, 5)} {owner.mobile.slice(5)}
+                </p>
+              </div>
+              <p className="xp-ownnote">
+                <Icon name="wallet" size={15} /> Own use: nothing is charged. The driver&apos;s pay, fuel and other
+                costs of this booking count as a loss in the profit.
+              </p>
+            </div>
+          ) : (
           <div className="xp-grid">
             <div className="ap-field">
               <label htmlFor="trip-customer">Customer name</label>
@@ -256,6 +329,7 @@ export default function TripForm({ tripId, initial, vehicles: serverVehicles, dr
               />
             </label>
           </div>
+          )}
         </section>
 
         <section className="ap-panel xp-section" data-step="2">
@@ -294,7 +368,7 @@ export default function TripForm({ tripId, initial, vehicles: serverVehicles, dr
                 options={driverOptions}
                 required
                 placeholder={driverOptions.length ? "Select driver" : "No drivers yet: add one"}
-                requiredMessage="Choose the driver."
+                requiredMessage={ownUse ? "Choose the driver, or No driver if you'll drive it yourself." : "Choose the driver."}
                 value={v.driver_id}
                 onChange={(id) => set("driver_id", id)}
               />
@@ -390,7 +464,8 @@ export default function TripForm({ tripId, initial, vehicles: serverVehicles, dr
           )}
         </section>
 
-        {/* Who sent the customer: on phones it goes with the customer, in step 1 */}
+        {/* Who sent the customer: on phones it goes with the customer, in step 1. Not on own use: no customer. */}
+        {!ownUse && (
         <section className="ap-panel xp-section" data-step="1">
           <h2>
             <Icon name="userplus" size={18} /> Referred by <small>optional</small>
@@ -420,11 +495,45 @@ export default function TripForm({ tripId, initial, vehicles: serverVehicles, dr
             </label>
           </div>
         </section>
+        )}
 
         <section className="ap-panel xp-section" id="money" data-step="4">
           <h2>
-            <Icon name="rupee" size={18} /> Money, fuel and km <small>optional, can be filled in later</small>
+            <Icon name="rupee" size={18} /> {ownUse ? "Costs, fuel and km" : "Money, fuel and km"}{" "}
+            <small>optional, can be filled in later</small>
           </h2>
+          {/* Own use: nothing is charged, so no total, payment or discount; only the driver's pay (when there's a driver) */}
+          {ownUse ? (
+            <>
+              <p className="xp-ownloss">
+                <Icon name="wallet" size={15} /> Your own use: what it costs (
+                {selfDriven ? "fuel and other expenses" : "the driver's pay, fuel and other expenses"}) is taken off the
+                month&apos;s profit.
+              </p>
+              {!selfDriven && (
+                <>
+                  <p className="xp-subhead">Driver</p>
+                  <div className="xp-grid">
+                    <label className="ap-field">
+                      <span>Driver amount (₹)</span>
+                      <input
+                        type="number"
+                        name="driver_amount"
+                        inputMode="decimal"
+                        min="0"
+                        max="10000000"
+                        step="0.01"
+                        placeholder="e.g. 1500"
+                        value={v.driver_amount}
+                        onChange={(e) => set("driver_amount", e.target.value)}
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+          <>
           <p className="xp-subhead">Payment</p>
           <div className="xp-grid xp-grid-4">
             <label className="ap-field">
@@ -489,6 +598,8 @@ export default function TripForm({ tripId, initial, vehicles: serverVehicles, dr
             total={total}
             onChange={(change) => setV((old) => ({ ...old, ...change }))}
           />
+          </>
+          )}
 
           <div className="xp-pair">
             <div>

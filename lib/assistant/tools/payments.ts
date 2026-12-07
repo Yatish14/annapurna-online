@@ -2,9 +2,9 @@ import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { fmtRange, fmtShort, isIsoDate, nowLocalIST, todayIST } from "@/lib/dates";
 import { formatRupees, PAYMENT_METHODS } from "@/lib/expenses/money";
-import { parsePayment, PAYMENT_PROBLEMS } from "@/lib/expenses/paymentInput";
+import { parsePayment, partyRefused, PARTY_REFUSED, PAYMENT_PROBLEMS } from "@/lib/expenses/paymentInput";
 import { fromObject } from "@/lib/expenses/tripInput";
-import { payableOf } from "@/lib/expenses/trips";
+import { driverText, payableOf } from "@/lib/expenses/trips";
 import { draftOwner, saveDraft } from "../draftStore";
 import { findBooking } from "./findBooking";
 import { freeText, toolReply } from "./result";
@@ -59,6 +59,9 @@ export const draftPayment = tool(
     const parsed = parsePayment(fromObject(fields));
     if (!parsed.ok) return ask(`${PAYMENT_PROBLEMS[parsed.problem]} (Ask the admin; never fill it in yourself.)`);
     const p = parsed.payment;
+    // Own use takes nothing from a customer, and a booking without a driver has no one to pay
+    const refused = partyRefused(trip, p.party);
+    if (refused) return ask(`${PARTY_REFUSED[refused]} Tell the admin.`);
 
     // 3. What it leaves to pay, worked out by our code; more than that is a warning on the card, not a refusal
     //    (an extra charge may not be in the total yet)
@@ -83,7 +86,7 @@ export const draftPayment = tool(
         ready: true,
         payment: {
           booking: `${trip.trip_no} · ${freeText(trip.customer_name, 60)} · ${fmtRange(trip.start_date, trip.end_date)}`,
-          who: p.party === "customer" ? `${freeText(trip.customer_name, 60)} (the customer)` : `${freeText(trip.driver_name, 60)} (the driver)`,
+          who: p.party === "customer" ? `${freeText(trip.customer_name, 60)} (the customer)` : `${freeText(driverText(trip), 60)} (the driver)`,
           amount: formatRupees(p.amount),
           method: PAYMENT_METHODS[p.method],
           when: day === todayIST() ? `Today, ${clock(time)}` : fmtShort(day),

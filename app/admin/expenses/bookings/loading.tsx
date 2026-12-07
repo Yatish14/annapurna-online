@@ -12,7 +12,7 @@ export default function Loading() {
       }}
     >
       <section className="ap-panel">
-        <SkToolbar tabs={[22, 58, 46, 70, 84, 64]} />
+        <SkToolbar tabs={[22, 58, 46, 70, 84, 58, 64]} />
         <div className="xp-listbar">
           <span className="ap-muted">
             <Sk w={200} />

@@ -4,7 +4,9 @@ import { daysText, diffDays, fmtRange, monthShort } from "@/lib/dates";
 import { formatNumber, formatRupees } from "@/lib/expenses/money";
 import {
   balanceOf,
+  costOf,
   driverOwed,
+  driverText,
   kmOf,
   PAY_LABELS,
   payableOf,
@@ -55,14 +57,17 @@ export default function TripCard({ trip }: { trip: Trip }) {
         </span>
       </div>
       <div className="ap-customer">
-        <strong>{trip.customer_name}</strong>
+        <strong>
+          {trip.customer_name}
+          {trip.own_use && <span className="ap-badge xp-mebadge">Owner</span>}
+        </strong>
         <a href={`tel:+91${trip.customer_phone}`}>{formatPhone(trip.customer_phone)}</a>
       </div>
       <dl className="ap-facts xp-cardfacts">
         <div>
           <dt>Vehicle · driver</dt>
           <dd>
-            {trip.vehicle_name} · {trip.driver_name}
+            {trip.vehicle_name} · {driverText(trip)}
           </dd>
         </div>
         <div>
@@ -71,9 +76,14 @@ export default function TripCard({ trip }: { trip: Trip }) {
         </div>
         {/* Phones hide this one and the driver's: the amount column on the right says it in short */}
         <div className="xp-fact-paid">
-          <dt>Customer paid</dt>
+          <dt>{trip.own_use ? "Cost (own use)" : "Customer paid"}</dt>
           <dd>
-            {trip.total_amount === null ? (
+            {trip.own_use ? (
+              // Nothing is charged: what it cost so far, a loss in the profit
+              <>
+                <b className="xp-owed">{formatRupees(costOf(trip))}</b> <span className="ap-muted">· taken off the profit</span>
+              </>
+            ) : trip.total_amount === null ? (
               <>{formatRupees(trip.received)} · total not set</>
             ) : (
               <>
@@ -89,7 +99,7 @@ export default function TripCard({ trip }: { trip: Trip }) {
           {/* "km" only once the odometer readings give a distance */}
           <dt>{km !== null ? "Driver · km" : "Driver"}</dt>
           <dd>
-            {trip.driver_amount === null ? "Amount not set" : owed > 0 ? <b className="xp-owed">{formatRupees(owed)} to pay</b> : "Driver settled"}
+            {trip.driver_id === null ? "No driver" : trip.driver_amount === null ? "Amount not set" : owed > 0 ? <b className="xp-owed">{formatRupees(owed)} to pay</b> : "Driver settled"}
             {km !== null && <> · {formatNumber(km)} km</>}
           </dd>
         </div>
@@ -106,7 +116,16 @@ export default function TripCard({ trip }: { trip: Trip }) {
           and what the driver is still owed */}
       {trip.status === "booked" && (
         <span className="xp-tripamt">
-          {payable === null ? (
+          {trip.own_use ? (
+            // Own use: what it cost, as a loss
+            <>
+              <strong className="is-due">
+                {costOf(trip) > 0 ? "−" : ""}
+                {formatRupees(costOf(trip))}
+              </strong>
+              <small>own use</small>
+            </>
+          ) : payable === null ? (
             <span className="ap-badge xp-pay is-unset">No total</span>
           ) : balance > 0 ? (
             <>

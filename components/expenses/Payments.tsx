@@ -8,7 +8,7 @@ import { lock, LOCKED } from "@/lib/viewOnly";
 
 type Props = {
   party: Party;
-  trip: { id: number; trip_no: string; status: "booked" | "cancelled"; driver_name: string };
+  trip: { id: number; trip_no: string; status: "booked" | "cancelled"; driver_name: string | null };
   payments: Payment[];
   /** What's to be paid: the customer's total less any discount, or the driver's amount; null when not entered yet */
   due: number | null;

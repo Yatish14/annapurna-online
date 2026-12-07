@@ -4,7 +4,10 @@
  */
 
 export type TripFormValues = {
+  /** The owner's own use ("Me" as the customer): no customer, total, discount, referrer or advance */
+  own_use: boolean;
   vehicle_id: string;
+  /** A driver's id, or "self" (no driver: own use only, lib/expenses/tripInput.ts SELF_DRIVER) */
   driver_id: string;
   customer_name: string;
   customer_phone: string;
@@ -38,6 +41,7 @@ export type TripFormValues = {
 };
 
 export const EMPTY_TRIP: TripFormValues = {
+  own_use: false,
   vehicle_id: "",
   driver_id: "",
   customer_name: "",
@@ -78,7 +82,7 @@ export function valuesFromDraft(fields: Record<string, string>): TripFormValues 
   for (const key of Object.keys(EMPTY_TRIP) as (keyof TripFormValues)[]) {
     const value = fields[key];
     if (typeof value !== "string") continue;
-    if (key === "round_trip" || key === "km_direct_on") values[key] = value === "1";
+    if (key === "round_trip" || key === "km_direct_on" || key === "own_use") values[key] = value === "1";
     else values[key] = value;
   }
   return values;

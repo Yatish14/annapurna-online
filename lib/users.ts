@@ -39,6 +39,12 @@ export async function listUsers(): Promise<UserRow[]> {
   );
 }
 
+/** The owner (the super admin): the customer on an own-use booking, by their name and mobile number */
+export async function getOwner(): Promise<{ name: string; mobile: string } | null> {
+  const [row] = await query<{ name: string; mobile: string }>(`SELECT name, mobile FROM users WHERE role = 'super_admin'`);
+  return row ?? null;
+}
+
 export async function hasSuperAdmin(): Promise<boolean> {
   const rows = await query(`SELECT 1 FROM users WHERE role = 'super_admin'`);
   return rows.length > 0;

@@ -4,7 +4,7 @@ import { fleetChoices } from "./fleet";
 import { logActivity, type Actor } from "../activity";
 import { formatNumber, formatRupees, isPaymentMethod, parseAmount, parseWhole, PAYMENT_METHODS } from "./money";
 import { cleanPlace, isState } from "./places";
-import { parseDiscount } from "./discountInput";
+import { parseDiscount, type ParsedDiscount } from "./discountInput";
 import { clashText, createTrip, discountText, expenseText, findClash, kmOf, paymentText, type Trip, type TripDiscount, type TripInput } from "./trips";
 
 /**
@@ -43,19 +43,33 @@ export type ParsedTrip =
     }
   | { ok: false; error: string; field: string };
 
-/** The booking's values, checked one by one; the first problem comes back with the field it's about */
-export function parseTrip(get: Get, isNew: boolean): ParsedTrip {
+/** The driver choice for "No driver: I'll drive it" (own use only) */
+export const SELF_DRIVER = "self";
+
+/**
+ * The booking's values, checked one by one; the first problem comes back with the field it's about.
+ *
+ * Own use (own_use "1"): the owner booked the vehicle for themselves. `owner` is who that is (the super admin's name
+ * and mobile, the booking's customer); without it own use is refused (Annapurna Assist doesn't make them). Its
+ * driver can be "self" (no driver), and it has no total, discount, referrer or advance: anything typed in them is
+ * dropped, as the form hides them.
+ */
+export function parseTrip(get: Get, isNew: boolean, owner: { name: string; mobile: string } | null = null): ParsedTrip {
   const fail = (field: string, error: string): ParsedTrip => ({ ok: false, field, error });
 
-  const customerName = text(get, "customer_name");
+  const ownUse = get("own_use") === "1";
+  if (ownUse && !owner) return fail("own_use", "Only the owner can book a vehicle for their own use.");
+  const customerName = ownUse ? owner!.name : text(get, "customer_name");
   if (customerName.length < 2 || customerName.length > 60) return fail("customer_name", "Enter the customer's name (2 to 60 letters).");
-  const customerPhone = normalizeMobile(text(get, "customer_phone"));
+  const customerPhone = ownUse ? owner!.mobile : normalizeMobile(text(get, "customer_phone"));
   if (!isValidMobile(customerPhone)) return fail("customer_phone", "Enter the customer's 10-digit mobile number (starting with 6, 7, 8 or 9).");
 
   const vehicleId = Number(get("vehicle_id"));
-  const driverId = Number(get("driver_id"));
   if (!Number.isSafeInteger(vehicleId) || vehicleId <= 0) return fail("vehicle_id", "Choose the vehicle.");
-  if (!Number.isSafeInteger(driverId) || driverId <= 0) return fail("driver_id", "Choose the driver.");
+  const selfDriven = ownUse && get("driver_id") === SELF_DRIVER;
+  const driverId = selfDriven ? null : Number(get("driver_id"));
+  if (driverId !== null && (!Number.isSafeInteger(driverId) || driverId <= 0))
+    return fail("driver_id", ownUse ? "Choose the driver, or No driver if you'll drive it yourself." : "Choose the driver.");
 
   const startDate = text(get, "start_date");
   const endDate = text(get, "end_date");
@@ -87,8 +101,8 @@ export function parseTrip(get: Get, isNew: boolean): ParsedTrip {
     dropCity = city;
   }
 
-  const referrerName = optional(get, "referrer_name", 60);
-  const referrerRaw = text(get, "referrer_phone");
+  const referrerName = ownUse ? null : optional(get, "referrer_name", 60);
+  const referrerRaw = ownUse ? "" : text(get, "referrer_phone");
   const referrerPhone = referrerRaw ? normalizeMobile(referrerRaw) : null;
   if (referrerPhone && !isValidMobile(referrerPhone)) return fail("referrer_phone", "Enter a valid 10-digit mobile number for the person who referred them, or leave it empty.");
   if (referrerPhone && !referrerName) return fail("referrer_name", "Add the name of the person who referred them.");
@@ -97,7 +111,7 @@ export function parseTrip(get: Get, isNew: boolean): ParsedTrip {
   const notes = optional(get, "notes", 500);
 
   const input: TripInput = {
-    vehicleId, driverId, customerName, customerPhone, startDate, endDate,
+    vehicleId, driverId, ownUse, customerName, customerPhone, startDate, endDate,
     pickupState, pickupCity, dropState, dropCity, roundTrip, destState, destCity,
     referrerName, referrerPhone, notes,
   };
@@ -115,15 +129,17 @@ export function parseTrip(get: Get, isNew: boolean): ParsedTrip {
     return fail("odometer_end", "The odometer reading at the end can't be lower than at the start.");
   const kmDirect = direct ? parseWhole(get("km_direct")) : null;
   if (kmDirect === "invalid" || (kmDirect !== null && kmDirect > 999999)) return fail("km_direct", "Enter the km travelled as a whole number, like 340.");
-  const totalAmount = parseAmount(get("total_amount"));
+  // Own use: nothing is charged, so no total, discount or advance (whatever the fields hold)
+  const totalAmount = ownUse ? null : parseAmount(get("total_amount"));
   if (totalAmount === "invalid") return fail("total_amount", "Enter the total as an amount in rupees, like 12000.");
   // A discount off the total, in rupees or as a percentage of it (its rules are shared: discountInput.ts)
-  const discount = parseDiscount(get, totalAmount);
+  const discount: ParsedDiscount = ownUse ? { ok: true, discount: { amount: null, reason: null } } : parseDiscount(get, totalAmount);
   if (!discount.ok) return fail(discount.field, discount.error);
   const payable = totalAmount === null ? null : totalAmount - (discount.discount.amount ?? 0);
-  const driverAmount = parseAmount(get("driver_amount"));
+  // No driver, nothing to pay one
+  const driverAmount = driverId === null ? null : parseAmount(get("driver_amount"));
   if (driverAmount === "invalid") return fail("driver_amount", "Enter the driver's amount in rupees, like 1500.");
-  const advanceAmount = parseAmount(get("advance_amount"), { allowZero: false });
+  const advanceAmount = ownUse ? null : parseAmount(get("advance_amount"), { allowZero: false });
   if (advanceAmount === "invalid") return fail("advance_amount", "Enter the advance in rupees, like 2000 (or leave it empty).");
   // (When editing, the payments already received count too: checked in saveTrip)
   if (isNew && advanceAmount !== null && payable !== null && advanceAmount > payable)
@@ -160,7 +176,8 @@ export function parseTrip(get: Get, isNew: boolean): ParsedTrip {
 type Choice = { id: number; name: string; active: boolean };
 
 export type TripCheck =
-  | { ok: true; vehicle: Choice; driver: Choice }
+  /** driver null: no driver (own use, the owner drives) */
+  | { ok: true; vehicle: Choice; driver: Choice | null }
   /** A problem to fix; `field` is the form field it's about */
   | { ok: false; error: string; field: string }
   /** Everything else is fine, but the driver is on another booking on these days: ask before saving anyway */
@@ -168,7 +185,8 @@ export type TripCheck =
 
 /**
  * The checks that need the database: the vehicle and driver exist and are in use (an edited booking may keep ones
- * switched off since), the vehicle is free on those days, and so is the driver (unless allowDriverClash).
+ * switched off since), the vehicle is free on those days, and so is the driver (unless allowDriverClash). Without a
+ * driver (own use) there's no driver to check.
  * `before` is the booking being edited, if any, so it doesn't clash with itself.
  */
 export async function checkTrip(
@@ -178,9 +196,10 @@ export async function checkTrip(
   // Vehicles and drivers that were switched off can't be picked for new bookings (an edit may keep them)
   const { vehicles, drivers } = await fleetChoices();
   const vehicle = vehicles.find((v) => v.id === input.vehicleId);
-  const driver = drivers.find((d) => d.id === input.driverId);
+  const driver = input.driverId === null ? null : drivers.find((d) => d.id === input.driverId);
   if (!vehicle || (!vehicle.active && before?.vehicle_id !== vehicle.id)) return { ok: false, error: "Choose a vehicle from the list.", field: "vehicle_id" };
-  if (!driver || (!driver.active && before?.driver_id !== driver.id)) return { ok: false, error: "Choose a driver from the list.", field: "driver_id" };
+  if (driver === undefined || (driver && !driver.active && before?.driver_id !== driver.id))
+    return { ok: false, error: "Choose a driver from the list.", field: "driver_id" };
 
   // Checked here first (the database also refuses it), so a refused booking doesn't use up a booking number
   const id = before?.id ?? null;
@@ -193,8 +212,8 @@ export async function checkTrip(
     };
   }
 
-  if (!allowDriverClash) {
-    const clash = await findClash("driver_id", input.driverId, input.startDate, input.endDate, id);
+  if (driver && !allowDriverClash) {
+    const clash = await findClash("driver_id", driver.id, input.startDate, input.endDate, id);
     if (clash) return { ok: false, driverClash: `${driver.name} is already driving ${clashText(clash)}.`, vehicle, driver };
   }
   return { ok: true, vehicle, driver };
@@ -208,7 +227,7 @@ export async function checkTrip(
  */
 export async function createCheckedTrip(
   parsed: Extract<ParsedTrip, { ok: true }>,
-  { vehicle, driver }: { vehicle: Choice; driver: Choice },
+  { vehicle, driver }: { vehicle: Choice; driver: Choice | null },
   user: Actor,
   via?: string,
 ): Promise<{ ok: true; tripNo: string } | { ok: false; error: string; field: string }> {
@@ -230,7 +249,8 @@ export async function createCheckedTrip(
     user,
     "trip.created",
     result.trip_no,
-    [`${input.customerName} (${input.customerPhone})`, `${vehicle.name} with ${driver.name}`, route,
+    [input.ownUse ? `Own use (${input.customerName})` : `${input.customerName} (${input.customerPhone})`,
+      driver ? `${vehicle.name} with ${driver.name}` : `${vehicle.name}, self-driven`, route,
       km !== null ? `${formatNumber(km)} km` : null,
       parsed.totalAmount !== null ? `Total ${formatRupees(parsed.totalAmount)}` : null,
       parsed.discount.amount !== null ? `Discount ${discountText(parsed.discount.amount, parsed.discount.reason)}` : null,

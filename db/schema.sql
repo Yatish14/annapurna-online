@@ -371,6 +371,41 @@ ALTER TABLE trips ADD CONSTRAINT trips_discount CHECK (
   discount IS NULL OR (discount > 0 AND total_amount IS NOT NULL AND discount <= total_amount)
 );
 
+-- Own use: the owner (the super admin) took the vehicle for themselves, with a driver or driving it themselves. The
+-- customer is the owner (their name and mobile), nothing is charged, so there's no total, discount or referrer, and
+-- the booking's costs (driver, fuel, other) are a loss. Without a driver there's nothing to pay a driver either.
+-- Existing bookings aren't own use and all have a driver, so nothing about them changes.
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS own_use boolean NOT NULL DEFAULT false;
+ALTER TABLE trips ALTER COLUMN driver_id DROP NOT NULL;
+ALTER TABLE trips DROP CONSTRAINT IF EXISTS trips_own_use;
+ALTER TABLE trips ADD CONSTRAINT trips_own_use CHECK (
+  (driver_id IS NOT NULL OR own_use)
+  AND (driver_id IS NOT NULL OR driver_amount IS NULL)
+  AND (NOT own_use OR (total_amount IS NULL AND discount IS NULL AND referrer_name IS NULL AND referrer_phone IS NULL))
+);
+
+-- Payments that can't happen: from the customer on an own-use booking (the owner doesn't pay themselves), or to the
+-- driver of a booking without one. The app never offers them; this refuses them whatever the app does.
+CREATE OR REPLACE FUNCTION check_trip_payment() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  t record;
+BEGIN
+  SELECT own_use, driver_id INTO t FROM trips WHERE id = NEW.trip_id;
+  IF NEW.party = 'customer' AND t.own_use THEN
+    RAISE EXCEPTION 'An own-use booking takes no payments from a customer' USING ERRCODE = 'P0001';
+  END IF;
+  IF NEW.party = 'driver' AND t.driver_id IS NULL THEN
+    RAISE EXCEPTION 'This booking has no driver to pay' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+DROP TRIGGER IF EXISTS check_trip_payment ON trip_payments;
+
+CREATE TRIGGER check_trip_payment BEFORE INSERT ON trip_payments
+  FOR EACH ROW EXECUTE FUNCTION check_trip_payment();
+
 -- Fuel and a booking's other expenses (tolls, parking… named in description) belong to a booking;
 -- repairs, FASTag, EMI and insurance belong to the vehicle alone
 UPDATE vehicle_expenses SET trip_id = NULL WHERE kind NOT IN ('fuel', 'other') AND trip_id IS NOT NULL;
