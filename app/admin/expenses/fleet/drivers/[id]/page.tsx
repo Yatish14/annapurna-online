@@ -84,7 +84,7 @@ export default async function DriverPage({ params, searchParams }: { params: Par
 
   return (
     <main className="ap-page">
-      <Link href="/admin/expenses/fleet" className="ap-link xp-back">
+      <Link href="/admin/expenses/fleet?tab=drivers" className="ap-link xp-back">
         <Icon name="arrow" size={15} className="xp-flip" /> Vehicles & drivers
       </Link>
       <EditableHeader

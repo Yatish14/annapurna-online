@@ -18,6 +18,7 @@ const PAGES = [
   "/admin/expenses/bookings",
   "/admin/expenses/bookings/new",
   "/admin/expenses/fleet",
+  "/admin/expenses/fleet?tab=drivers",
   "/admin/expenses/repairs",
   "/admin/expenses/fastag",
   "/admin/expenses/emi",
@@ -43,7 +44,7 @@ test.describe("on a phone", () => {
     await signIn(page, "owner");
     const booking = await firstLink(page, "/admin/expenses/bookings", /^\/admin\/expenses\/bookings\/VB-\d+$/);
     const vehicle = await firstLink(page, "/admin/expenses/fleet", /^\/admin\/expenses\/fleet\/\d+$/);
-    const driver = await firstLink(page, "/admin/expenses/fleet", /^\/admin\/expenses\/fleet\/drivers\/\d+$/);
+    const driver = await firstLink(page, "/admin/expenses/fleet?tab=drivers", /^\/admin\/expenses\/fleet\/drivers\/\d+$/);
     const extra = [booking, booking && `${booking}/edit`, vehicle, driver].filter((u): u is string => Boolean(u));
 
     for (const url of [...PAGES, ...extra, "/admin/assistant/usage"]) {

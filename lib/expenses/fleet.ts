@@ -93,6 +93,59 @@ export async function getDriver(id: number): Promise<Driver | null> {
   return row ?? null;
 }
 
+/** One page of vehicles (active first, then by name) and how many there are: the Vehicles tab */
+export async function pageVehicles(page: number, pageSize: number): Promise<{ rows: Vehicle[]; total: number }> {
+  const [[{ total }], rows] = await Promise.all([
+    query<{ total: number }>(`SELECT count(*)::int AS total FROM vehicles`),
+    query<Vehicle>(`SELECT ${VEHICLE_COLUMNS} FROM vehicles v ORDER BY v.active DESC, lower(v.name), v.id LIMIT $1 OFFSET $2`, [
+      pageSize,
+      (Math.max(1, page) - 1) * pageSize,
+    ]),
+  ]);
+  return { rows, total };
+}
+
+/** One page of drivers (active first, then by name) and how many there are: the Drivers tab */
+export async function pageDrivers(page: number, pageSize: number): Promise<{ rows: Driver[]; total: number }> {
+  const [[{ total }], rows] = await Promise.all([
+    query<{ total: number }>(`SELECT count(*)::int AS total FROM drivers`),
+    query<Driver>(`SELECT ${DRIVER_COLUMNS} FROM drivers d ORDER BY d.active DESC, lower(d.name), d.id LIMIT $1 OFFSET $2`, [
+      pageSize,
+      (Math.max(1, page) - 1) * pageSize,
+    ]),
+  ]);
+  return { rows, total };
+}
+
+export type FleetSummary = {
+  vehicles: { total: number; active: number; onTrip: number };
+  /** owed: still to pay all drivers together */
+  drivers: { total: number; active: number; onTrip: number; owed: number };
+};
+
+/** The figures on the two tabs: how many, in use and out on a trip today (and what the drivers are still owed) */
+export async function fleetSummary(): Promise<FleetSummary> {
+  const onTrip = (column: "vehicle_id" | "driver_id", alias: string) =>
+    `EXISTS (SELECT 1 FROM trips t WHERE t.${column} = ${alias}.id AND t.status = 'booked' AND ${TODAY} BETWEEN t.start_date AND t.end_date)`;
+  const [[vehicles], [drivers]] = await Promise.all([
+    query<FleetSummary["vehicles"]>(
+      `SELECT count(*)::int AS total, count(*) FILTER (WHERE v.active)::int AS active,
+              count(*) FILTER (WHERE ${onTrip("vehicle_id", "v")})::int AS "onTrip"
+       FROM vehicles v`,
+    ),
+    query<FleetSummary["drivers"]>(
+      `SELECT count(*)::int AS total, count(*) FILTER (WHERE d.active)::int AS active,
+              count(*) FILTER (WHERE ${onTrip("driver_id", "d")})::int AS "onTrip",
+              coalesce((SELECT sum(greatest(coalesce(t.driver_amount, 0) - coalesce((
+                  SELECT sum(p.amount) FROM trip_payments p
+                  WHERE p.trip_id = t.id AND p.party = 'driver' AND p.deleted_at IS NULL), 0), 0))
+                FROM trips t WHERE t.driver_id IS NOT NULL AND t.status = 'booked'), 0)::float8 AS owed
+       FROM drivers d`,
+    ),
+  ]);
+  return { vehicles, drivers };
+}
+
 /** Just names, for the booking form's dropdowns */
 export async function fleetChoices(): Promise<{
   vehicles: { id: number; name: string; active: boolean }[];

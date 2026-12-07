@@ -10,18 +10,22 @@ import MobileInput from "@/components/MobileInput";
 export type VehicleChoice = { id: number; name: string; active: boolean };
 export type DriverChoice = { id: number; name: string; phone: string; active: boolean };
 
+/** "booking": over the booking form (the new one is chosen for it); "list": the Vehicles & drivers page's Add button */
+type Purpose = "booking" | "list";
+
 type Props =
-  | { kind: "vehicle"; onAdded: (vehicle: VehicleChoice) => void; onClose: () => void }
-  | { kind: "driver"; onAdded: (driver: DriverChoice) => void; onClose: () => void };
+  | { kind: "vehicle"; purpose?: Purpose; onAdded: (vehicle: VehicleChoice) => void; onClose: () => void }
+  | { kind: "driver"; purpose?: Purpose; onAdded: (driver: DriverChoice) => void; onClose: () => void };
 
 /**
- * A small window over the booking form for adding a vehicle or driver without leaving the form.
- * The new one is added to the dropdown and chosen; Escape or Cancel closes it.
+ * A small window for adding a vehicle or driver without leaving the page: over the booking form (the new one is added
+ * to the dropdown and chosen), or from the Vehicles & drivers page. Escape or Cancel closes it.
  */
 export default function QuickAddDialog(props: Props) {
   const { notify } = useToast();
-  const { kind, onClose } = props;
+  const { kind, onClose, purpose = "booking" } = props;
   const isVehicle = kind === "vehicle";
+  const forBooking = purpose === "booking";
   const [error, setError] = useState<{ text: string; field: "name" | "phone" } | null>(null);
   const [saving, setSaving] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -71,7 +75,7 @@ export default function QuickAddDialog(props: Props) {
       if (result.ok) {
         if (props.kind === "vehicle") props.onAdded(result.item as VehicleChoice);
         else props.onAdded(result.item as DriverChoice);
-        notify(`${result.item.name} added and chosen for this booking.`, "ok");
+        notify(forBooking ? `${result.item.name} added and chosen for this booking.` : `${result.item.name} added.`, "ok");
         onClose();
         return;
       }
@@ -93,8 +97,12 @@ export default function QuickAddDialog(props: Props) {
           </h2>
           <p className="xp-modal-note">
             {isVehicle
-              ? "It's added to the list and chosen for this booking. Loan and insurance details can be added later on the vehicle's page."
-              : "They're added to the list and chosen for this booking."}
+              ? forBooking
+                ? "It's added to the list and chosen for this booking. Loan and insurance details can be added later on the vehicle's page."
+                : "It can be picked for bookings straight away. Loan and insurance details can be added on the vehicle's page."
+              : forBooking
+                ? "They're added to the list and chosen for this booking."
+                : "They can be picked for bookings straight away."}
           </p>
           <label className="ap-field">
             <span>{isVehicle ? "Vehicle name" : "Driver name"}</span>

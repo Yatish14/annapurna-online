@@ -4,7 +4,7 @@ import { Sk, SkBtn, SkEditableHead, SkMoneyPanel, SkPage, SkPanel, SkRows, SkSum
 export default function Loading() {
   return (
     <SkPage
-      back={{ href: "/admin/expenses/fleet", label: "Vehicles & drivers" }}
+      back={{ href: "/admin/expenses/fleet?tab=drivers", label: "Vehicles & drivers" }}
       label="driver"
       header={
         <SkEditableHead

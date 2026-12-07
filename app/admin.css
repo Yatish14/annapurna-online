@@ -955,24 +955,99 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .xp-adder-form > .ap-btn { grid-column: 1 / -1; justify-self: start; }
 .xp-span-2 { grid-column: 1 / -1; }
 
-/* Vehicles & drivers */
-.xp-fleet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
-.xp-addrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: start; padding: 14px; margin-bottom: 14px; border-radius: 14px; background: var(--ivory); border: 1px solid var(--line); }
-.xp-addrow .ap-field { margin: 0; }
-.xp-addrow > .ap-btn { margin-top: 25px; }
-.xp-addrow-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-.xp-fleetlist { list-style: none; margin: 0; padding: 0; }
-.xp-fleetlist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon main state" "icon act act"; gap: 4px 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
-.xp-fleetlist li:first-child { border-top: 0; }
-.xp-fleetlist li.is-off .xp-fleetmain { opacity: .6; }
-.xp-fleeticon { grid-area: icon; align-self: start; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--navy-900); color: var(--gold-300); }
-.xp-fleetlist li.is-off .xp-fleeticon { background: #c3c8d4; color: #fff; }
-.xp-fleetmain { grid-area: main; display: grid; min-width: 0; }
-.xp-fleetname { font-weight: 800; font-size: .98rem; text-decoration: none; }
-/* The whole row is the link, so the name turns gold while anywhere on the row is hovered (the phone link too) */
-.xp-rowlink:hover .xp-fleetname { color: var(--gold-600); }
-.xp-fleetmain .ap-muted { font-size: .8rem; }
-.xp-fleetmain a:not(.xp-fleetname) { color: var(--emerald-700); font-weight: 700; text-decoration: none; }
+/* ---------- Vehicles & drivers (app/admin/expenses/fleet/page.tsx) ----------
+   The Vehicles | Drivers tabs and, on the right, "Add vehicle" / "Add driver" (it opens a popup). Then the open tab's
+   list: one card per row (components/expenses/FleetCard.tsx). */
+.xp-fleetbar { display: flex; align-items: center; gap: 16px; margin: 0 0 20px; }
+.xp-fleetbar > .xp-fleetadd { flex-shrink: 0; margin-left: auto; }
+.xp-fleetbar > .ap-btn.xp-fleetadd { padding: 12px 20px; }
+/* The open tab's line again, under the tabs: phones only (admin-mobile.css), where the tabs have no room for it */
+.xp-fleetnote { display: none; }
+
+/* The tabs: one white bar holding both; the open one is navy with a gold count, the other light. Each shows its
+   icon, name, a line of what matters (in use, on a trip, to pay) and how many. */
+.xp-fleettabs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex: 0 1 640px; min-width: 0; padding: 6px;
+  border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.xp-fleettab {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 14px;
+  border-radius: 17px; color: var(--ink); text-decoration: none; transition: background .2s, color .2s, box-shadow .2s;
+}
+.xp-fleettab:hover { background: var(--ivory); }
+.xp-fleettab:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.xp-fleettab-icon {
+  width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+  background: var(--ivory-2); color: var(--ink-soft); transition: background .2s, color .2s;
+}
+.xp-fleettab-text { display: grid; gap: 1px; min-width: 0; }
+.xp-fleettab-text strong { font-size: 1rem; font-weight: 800; }
+.xp-fleettab-text small { overflow: hidden; font-size: .8rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; text-overflow: ellipsis; }
+.xp-fleettab-count {
+  min-width: 32px; height: 28px; padding: 0 9px; border-radius: 999px; display: grid; place-items: center;
+  font-size: .85rem; font-weight: 800; background: var(--ivory-2); color: var(--ink-soft);
+}
+.xp-fleettab.is-active {
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-800)); color: #fff;
+  box-shadow: 0 12px 26px -14px rgba(10,24,56,.6);
+}
+.xp-fleettab.is-active .xp-fleettab-icon { background: rgba(241,217,154,.14); color: var(--gold-300); }
+.xp-fleettab.is-active small { color: rgba(255,255,255,.7); }
+.xp-fleettab.is-active .xp-fleettab-count { background: linear-gradient(135deg, var(--gold-300), var(--gold-500)); color: var(--navy-950); }
+
+/* The list: one card per row. A strip down the left edge in its state's colour (green available, amber on a trip,
+   grey switched off); the navy icon tile; the name over its status pill and a detail (added on, or the driver's
+   mobile); its figures as labelled columns on the right, split by hairlines; the arrow. */
+.xp-units { display: grid; gap: 10px; }
+.xp-unit {
+  position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 18px; align-items: center; gap: 16px;
+  padding: 14px 18px 14px 22px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+  transition: background .15s, border-color .15s, box-shadow .15s, transform .15s;
+}
+.xp-unit::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--ok); }
+.xp-unit.is-out::before { background: var(--gold-500); }
+.xp-unit.is-off::before { background: #c3c8d4; }
+/* The whole card opens the vehicle or driver (the name's link is stretched over it); the status and phone links
+   stay on top and work on their own; the keyboard focus ring goes round the whole card */
+.xp-unit a:not(.xp-cardlink) { position: relative; z-index: 2; }
+.xp-unit:has(.xp-cardlink:focus-visible) { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.xp-unit:has(.xp-cardlink):hover { background: #fffdf8; border-color: rgba(201,162,74,.45); box-shadow: var(--shadow); transform: translateY(-1px); }
+.xp-unit-icon {
+  width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-800)); color: var(--gold-300);
+}
+.xp-unit.is-off .xp-unit-icon { background: #c3c8d4; color: #fff; }
+.xp-unit-main { display: grid; gap: 6px; min-width: 0; }
+.xp-unit-main p { margin: 0; }
+.xp-unit-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.xp-unit-name { overflow: hidden; font-size: 1.02rem; font-weight: 800; color: var(--ink); text-decoration: none; white-space: nowrap; text-overflow: ellipsis; }
+.xp-unit:has(.xp-cardlink):hover .xp-unit-name { color: var(--gold-600); }
+.xp-unit-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .8rem; }
+.xp-unit-sub .xp-state { margin: 0; }
+.xp-unit-phone { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--emerald-700); text-decoration: none; }
+.xp-unit-phone:hover { text-decoration: underline; }
+.xp-unit-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(96px, auto); margin: 0; }
+.xp-unit-stats > div { padding: 2px 18px; border-left: 1px solid var(--line); text-align: right; }
+.xp-unit-stats dt { font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.xp-unit-stats dd { margin: 3px 0 0; font-size: .98rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xp-unit-stats dd.is-owed { color: var(--err); }
+.xp-unit-stats dd.is-ok { color: var(--ok); }
+.xp-unit.is-off :is(.xp-unit-title, .xp-unit-stats) { opacity: .6; }
+.xp-unit-chev { color: var(--ink-soft); opacity: .55; transition: opacity .15s, color .15s, transform .15s; }
+.xp-unit:has(.xp-cardlink):hover .xp-unit-chev { opacity: 1; color: var(--gold-600); transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) {
+  .xp-unit:has(.xp-cardlink):hover, .xp-unit:has(.xp-cardlink):hover .xp-unit-chev { transform: none; }
+}
+/* Narrower screens: the figures go in a row under the name, as equal columns */
+@media (max-width: 860px) {
+  .xp-unit { grid-template-columns: 44px minmax(0, 1fr) 18px; grid-template-areas: "icon main chev" "stats stats stats"; gap: 12px 14px; }
+  .xp-unit-icon { grid-area: icon; width: 44px; height: 44px; }
+  .xp-unit-main { grid-area: main; }
+  .xp-unit-chev { grid-area: chev; }
+  .xp-unit-stats { grid-area: stats; grid-auto-columns: minmax(0, 1fr); padding-top: 12px; border-top: 1px dashed var(--line); }
+  .xp-unit-stats > div { padding: 0 12px; text-align: left; }
+  .xp-unit-stats > div:first-child { padding-left: 0; border-left: 0; }
+}
 .xp-state { grid-area: state; padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 800; white-space: nowrap; text-decoration: none; }
 .xp-state.is-free { background: var(--ok-bg); color: var(--ok); }
 .xp-state.is-out { background: var(--warn-bg); color: var(--warn); }
@@ -1004,15 +1079,13 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .xp-table td.is-pos { color: var(--ok); font-weight: 800; }
 
 @media (max-width: 1180px) {
-  .xp-detail, .xp-fleet { grid-template-columns: 1fr; }
+  .xp-detail { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
   .xp-grid, .xp-place, .xp-readings, .xp-adder-form, .xp-owedrow { grid-template-columns: 1fr; }
   .xp-sumtiles, .xp-sumtiles-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .xp-moneybar { grid-template-columns: 1fr 1fr; }
   .xp-moneybar div:last-child { grid-column: 1 / -1; }
-  .xp-addrow, .xp-addrow-2 { grid-template-columns: 1fr; gap: 12px; }
-  .xp-addrow > .ap-btn { margin-top: 0; }
   .xp-formbar .ap-btn { flex: 1; }
   /* The vehicle table becomes one card per vehicle */
   .xp-table thead { display: none; }
@@ -1025,7 +1098,6 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 }
 @media (max-width: 420px) {
   .xp-facts { grid-template-columns: 1fr; }
-  .xp-fleetlist li { grid-template-areas: "icon main" "icon state" "icon act"; grid-template-columns: auto minmax(0, 1fr); }
   .xp-state { justify-self: start; }
 }
 
@@ -1040,7 +1112,6 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
   .xp-history .ap-act-side { max-width: 92px; white-space: normal; text-align: right; line-height: 1.3; }
 }
 
-.xp-samplebadge { margin-left: 8px; vertical-align: 2px; }
 
 /* Expense Tracker: reports */
 .xp-monthpick { display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -1129,15 +1200,6 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .xp-reminder-icon { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; background: var(--warn-bg); color: var(--warn); }
 .xp-reminder.is-overdue .xp-reminder-icon { background: var(--err-bg); color: var(--err); }
 .xp-reminder .ap-row-main span { white-space: normal; }
-
-/* Vehicles & drivers list: each row opens the vehicle's or driver's page */
-.xp-fleetlist li.xp-rowlink { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "icon main state chev"; padding: 14px 10px; margin: 0 -10px; }
-.xp-rowchevron { grid-area: chev; color: var(--ink-soft); opacity: .6; }
-.xp-rowlink:hover .xp-rowchevron { opacity: 1; color: var(--gold-600); }
-/* Edit / switch off / delete on a vehicle's or driver's page */
-@media (max-width: 420px) {
-  .xp-fleetlist li.xp-rowlink { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon main chev" "icon state chev"; }
-}
 
 /* Vehicle and driver pages: name (and mobile) edited in place in the header */
 /* Header of a vehicle or driver page: the name, then status and buttons on the same line */

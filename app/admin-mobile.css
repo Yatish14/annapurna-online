@@ -12,8 +12,6 @@
 .xp-mobbal, .xp-quick, .xp-jump { display: none; }
 /* The booking form's steps and Back / Next (components/expenses/TripForm.tsx): desktop shows the whole form */
 .xp-steps, .xp-stepback, .xp-stepnext { display: none; }
-/* A vehicle's or driver's figures as labelled columns (fleet/page.tsx): desktop shows them as one line */
-.xp-fleetfacts { display: none; }
 /* The Assist page's back button (components/assistant/Assistant.tsx): desktop has the sidebar instead */
 .as-backbtn { display: none; }
 
@@ -181,39 +179,21 @@
   /* Activity: the ring around each timeline icon matches the page, not a white panel */
   .ap-panel:has(> .ap-toolbar) .ap-act-icon { box-shadow: 0 0 0 4px var(--bg); }
 
-  /* ---------- Vehicles & drivers (app/admin/expenses/fleet/page.tsx): the same, no white box ----------
-     "Vehicles · 3 in use" and "Drivers · 3 in use" are headings on the cream; each vehicle or driver is its own white
-     card (icon, name and figures, its status under them, the arrow); the "add" form is a card of its own after the list. */
-  .xp-fleet > .ap-panel { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-  .ap-page > .ap-pagehead:has(+ .xp-fleet) { padding-bottom: 18px; }
-  .ap-page > .ap-pagehead + .xp-fleet { margin-top: 16px; }
-  .xp-fleet > .ap-panel > .ap-panel-head { margin: 0 4px 10px; }
-  .xp-fleet .xp-fleetlist { display: grid; gap: 10px; }
-  /* A card: the icon, the name and the status pill on top; under them, the figures as labelled columns
-     (Bookings · Km · Fuel · Repairs, or Mobile · Bookings · To pay). The whole card opens it, so no arrow.
-     display: contents lets the name and the figures take places on the card's own grid */
-  .xp-fleet .xp-fleetlist li.xp-rowlink {
-    grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: "icon name state" "facts facts facts";
-    align-items: center; gap: 12px; margin: 0; padding: 12px 14px;
-    border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow);
-  }
-  .xp-fleet .xp-fleeticon { width: 42px; height: 42px; align-self: center; }
-  .xp-fleet .xp-fleetmain { display: contents; }
-  .xp-fleet .xp-fleetmain > span:first-child { grid-area: name; min-width: 0; }
-  .xp-fleet .xp-fleetmain > .ap-muted, .xp-fleet .xp-rowchevron { display: none; }
-  .xp-fleet .xp-samplebadge { margin-left: 6px; }
-  .xp-fleet .xp-state { grid-area: state; justify-self: end; margin: 0; }
-  .xp-fleetfacts {
-    grid-area: facts; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px;
-    margin: 0; padding-top: 10px; border-top: 1px dashed var(--line);
-  }
-  .xp-fleetfacts dt { font-size: .6rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
-  .xp-fleetfacts dd { margin: 2px 0 0; font-size: .86rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .xp-fleetfacts dd.is-owed { color: var(--err); }
-  .xp-fleetfacts a { color: var(--emerald-700); text-decoration: none; }
-  /* A switched-off one is faded (the desktop fades its text block, which display: contents leaves out) */
-  .xp-fleet li.is-off :is(.xp-fleetmain > span:first-child, .xp-fleetfacts) { opacity: .6; }
-  .xp-fleet .xp-addrow { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  /* ---------- Vehicles & drivers (app/admin/expenses/fleet/page.tsx) ----------
+     The Vehicles | Drivers tab bar is the white card sitting on the navy header (the first thing under the title),
+     full width; "Add vehicle" / "Add driver" is the round gold "+" floating above the tab bar (xp-newfab, as on
+     Bookings). The list has no white box around it: each vehicle or driver is its own card on the cream. */
+  .xp-fleetbar { display: block; margin-bottom: 16px; }
+  /* It overlaps the header without a z-index of its own: one would trap the floating "+" inside it, under the cards */
+  .ap-page > .ap-pagehead + .xp-fleetbar { z-index: auto; }
+  .xp-fleettabs { width: 100%; }
+  .xp-fleetbar > .ap-btn.xp-fleetadd { margin: 0; padding: 0; }
+  .xp-fleetbar > .sk.xp-fleetadd { display: none; }
+  /* .ap-panel.: stronger than the phones' ".ap-panel { padding: 14px }" further down, so the cards reach the edges */
+  .ap-panel.xp-fleetpanel { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .xp-unit { box-shadow: var(--shadow); }
+  /* "No vehicles yet": a white card too, not loose on the cream */
+  .xp-fleetpanel > .ap-empty { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 
   /* ---------- M10: Annapurna Assist, the full page (components/assistant/Assistant.tsx) ----------
      Its header joins the navy app header, like every other page's title. The side panel (.is-panel) keeps its own look. */
@@ -571,11 +551,30 @@
   .xp-sumtile strong { font-size: 1.15rem; }
   .xp-sumtile small { font-size: .68rem; }
 
-  /* Vehicles & drivers: the list first, the "add a new one" form under it (on a phone you mostly look things up) */
-  .xp-fleet > .ap-panel { display: flex; flex-direction: column; }
-  .xp-fleet > .ap-panel > :not(.ap-panel-head, .xp-addrow) { order: 1; }
-  .xp-fleet > .ap-panel > .xp-addrow { order: 2; margin: 12px 0 0; }
-  .xp-fleetmain .ap-muted { font-size: .78rem; }
+  /* Vehicles & drivers: the tabs are a slim switch, one line each (icon, name, count); the open tab's line ("3 in
+     use · 1 on a trip") goes under the switch (.xp-fleetnote) instead of being cut short inside it */
+  .xp-fleettabs { gap: 4px; padding: 4px; border-radius: 18px; }
+  .xp-fleettab { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 7px 8px 7px 7px; border-radius: 14px; }
+  .xp-fleettab-icon { width: 32px; height: 32px; border-radius: 10px; }
+  .xp-fleettab-icon svg { width: 17px; height: 17px; }
+  .xp-fleettab-text strong { overflow: hidden; font-size: .9rem; white-space: nowrap; text-overflow: ellipsis; }
+  .xp-fleettab-text small { display: none; }
+  .xp-fleettab-count { justify-self: end; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; font-size: .74rem; }
+  .xp-fleetnote { display: flex; align-items: center; gap: 6px; margin: 10px 4px 0; font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
+  .xp-fleetnote::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-500); }
+  /* A card: smaller icon; the figures in a row under the name, each as wide as it needs (no cut-off amounts): the
+     first at the left edge, the last at the right, any between centred; the arrow stays (the whole card opens it) */
+  .xp-unit { grid-template-columns: 40px minmax(0, 1fr) 16px; gap: 10px 12px; padding: 12px 14px 12px 18px; border-radius: 18px; }
+  .xp-unit-icon { width: 40px; height: 40px; border-radius: 12px; }
+  .xp-unit-icon svg { width: 20px; height: 20px; }
+  .xp-unit-name { font-size: .96rem; }
+  .xp-unit-sub { gap: 4px 10px; font-size: .76rem; }
+  .xp-unit-stats { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; }
+  .xp-unit-stats > div { min-width: 0; padding: 0; border-left: 0; text-align: center; }
+  .xp-unit-stats > div:first-child { text-align: left; }
+  .xp-unit-stats > div:last-child { text-align: right; }
+  .xp-unit-stats dt { font-size: .58rem; }
+  .xp-unit-stats dd { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; }
 
   /* ---------- M9: activity (Printout, Expense Tracker, a booking's History) and the QR poster ---------- */
   /* An entry: the icon on the timeline, the text using the full width, its time under it (not a narrow column beside) */
@@ -655,4 +654,13 @@
   .xp-tripamt strong.is-due { color: var(--err); }
   .xp-tripamt small { font-size: .66rem; font-weight: 700; color: var(--ink-soft); }
   .xp-tripamt small.is-driver { margin-top: 4px; color: #6b3fa0; }
+}
+
+/* The narrowest phones (under 375px): the Vehicles | Drivers switch keeps its icons, a little smaller, so the names fit */
+@media (max-width: 374px) {
+  .xp-fleettab { gap: 6px; padding: 6px 6px 6px 6px; }
+  .xp-fleettab-icon { width: 28px; height: 28px; border-radius: 9px; }
+  .xp-fleettab-icon svg { width: 15px; height: 15px; }
+  .xp-fleettab-text strong { font-size: .86rem; }
+  .xp-fleettab-count { min-width: 24px; height: 24px; border-radius: 12px; font-size: .7rem; }
 }

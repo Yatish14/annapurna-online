@@ -490,6 +490,43 @@ export function SkTripForm() {
 
 // ---------- Cards ----------
 
+/**
+ * A vehicle or driver in the Vehicles & drivers list (components/expenses/FleetCard.tsx): the icon, the name and its
+ * status line, and its figures (4 for a vehicle, 2 for a driver)
+ */
+export function FleetCardSkeleton({ stats = 4 }: { stats?: number }) {
+  return (
+    <article className="xp-unit sk-card" aria-hidden="true">
+      <span className="xp-unit-icon">
+        <Sk w={22} h={22} className="is-light" />
+      </span>
+      <div className="xp-unit-main">
+        <p className="xp-unit-title">
+          <Sk w={150} />
+        </p>
+        <p className="xp-unit-sub">
+          <Sk w={74} h={22} round />
+          <Sk w={96} />
+        </p>
+      </div>
+      <dl className="xp-unit-stats">
+        <SkRepeat n={stats}>
+          {(i) => (
+            <div key={i}>
+              <dt>
+                <Sk w={46} />
+              </dt>
+              <dd>
+                <Sk w={58} />
+              </dd>
+            </div>
+          )}
+        </SkRepeat>
+      </dl>
+    </article>
+  );
+}
+
 /** A booking in the list (components/expenses/TripCard.tsx), the same parts in the same places */
 export function TripCardSkeleton() {
   return (

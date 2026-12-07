@@ -1,26 +1,75 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import Flash from "@/components/admin/Flash";
 import Icon from "@/components/admin/Icon";
 import PageHeader from "@/components/admin/PageHeader";
-import SubmitButton from "@/components/admin/SubmitButton";
-import { FleetStatus } from "@/components/expenses/FleetActions";
-import MobileInput from "@/components/MobileInput";
+import Pagination from "@/components/admin/Pagination";
+import PerPage from "@/components/admin/PerPage";
+import FleetAdd from "@/components/expenses/FleetAdd";
+import { DriverCard, VehicleCard } from "@/components/expenses/FleetCard";
+import FleetFeed from "@/components/expenses/FleetFeed";
 import { can, requireUser } from "@/lib/auth";
 import { LOCKED } from "@/lib/viewOnly";
-import { listDrivers, listVehicles } from "@/lib/expenses/fleet";
-import { formatNumber, formatRupees } from "@/lib/expenses/money";
-import { formatPhone } from "@/lib/format";
+import { fleetSummary, pageDrivers, pageVehicles } from "@/lib/expenses/fleet";
+import { formatRupees } from "@/lib/expenses/money";
+import { pageCount, PER_PAGE_COOKIE, PER_PAGE_OPTIONS, parsePerPage } from "@/lib/pagination";
 import { readParams, type SearchParams } from "../../filters";
-import { addDriver, addVehicle } from "./actions";
+import { fleetHref, parseFleetView, type FleetTab } from "./tabs";
 
 export const metadata = { title: "Vehicles & drivers" };
+
+/** One page of the tab's list, as cards */
+async function listPage(tab: FleetTab, page: number, size: number) {
+  if (tab === "drivers") {
+    const { rows, total } = await pageDrivers(page, size);
+    return { total, items: rows.map((d) => ({ id: d.id, card: <DriverCard driver={d} /> })) };
+  }
+  const { rows, total } = await pageVehicles(page, size);
+  return { total, items: rows.map((v) => ({ id: v.id, card: <VehicleCard vehicle={v} /> })) };
+}
 
 export default async function FleetPage({ searchParams }: { searchParams: SearchParams }) {
   const user = await requireUser();
   const canManage = can(user, "manageExpenses");
   const locked = !canManage && LOCKED.expenses;
   const params = await readParams(searchParams);
-  const [vehicles, drivers] = await Promise.all([listVehicles(), listDrivers()]);
+  // Vehicles unless ?tab=drivers; rows per page as last chosen (the same choice as the bookings list, 25 at first)
+  const { tab } = parseFleetView(params);
+  let { page } = parseFleetView(params);
+  const size = parsePerPage((await cookies()).get(PER_PAGE_COOKIE)?.value);
+
+  const [summary, first] = await Promise.all([fleetSummary(), listPage(tab, page, size)]);
+  let { items } = first;
+  const { total } = first;
+  const totalPages = pageCount(total, size);
+  // Past the last page (one was removed, or an old link): show the last page instead
+  if (items.length === 0 && total > 0 && page > totalPages) {
+    page = totalPages;
+    items = (await listPage(tab, page, size)).items;
+  }
+  const from = (page - 1) * size + 1;
+  // Another size goes to the page that still has the first row shown now
+  const sizes = PER_PAGE_OPTIONS.map((n) => ({ size: n, href: fleetHref(tab, Math.floor((from - 1) / n) + 1) }));
+  const noun = tab === "vehicles" ? (total === 1 ? "vehicle" : "vehicles") : total === 1 ? "driver" : "drivers";
+
+  const { vehicles, drivers } = summary;
+  // One tab each: its icon, name and count, and a line of what matters most about it
+  const tabs = [
+    {
+      id: "vehicles" as const,
+      label: "Vehicles",
+      icon: "car" as const,
+      count: vehicles.total,
+      sub: `${vehicles.active} in use${vehicles.onTrip ? ` · ${vehicles.onTrip} on a trip` : ""}`,
+    },
+    {
+      id: "drivers" as const,
+      label: "Drivers",
+      icon: "steering" as const,
+      count: drivers.total,
+      sub: drivers.owed > 0 ? `${drivers.active} in use · ${formatRupees(drivers.owed)} to pay` : `${drivers.active} in use · all settled`,
+    },
+  ];
 
   return (
     <main className="ap-page">
@@ -36,139 +85,59 @@ export default async function FleetPage({ searchParams }: { searchParams: Search
         </p>
       )}
 
-      <div className="xp-fleet">
-        <section className="ap-panel">
-          <div className="ap-panel-head">
-            <h2>Vehicles</h2>
-            <span className="ap-muted">{vehicles.filter((v) => v.active).length} in use</span>
-          </div>
-
-          {/* Viewers see the form too: the box is disabled and the button says why */}
-          <form action={addVehicle} className="xp-addrow">
-            <label className="ap-field">
-              <span>New vehicle (car)</span>
-              <input name="name" required minLength={2} maxLength={60} autoComplete="off" placeholder="e.g. Innova Crysta (white)" disabled={!canManage} />
-            </label>
-            <SubmitButton className="ap-btn ap-btn-gold" locked={locked}>
-              <Icon name="plus" size={15} /> Add vehicle
-            </SubmitButton>
-          </form>
-
-          {vehicles.length === 0 ? (
-            <p className="ap-empty-sm">No vehicles yet. Add your first car above.</p>
-          ) : (
-            <ul className="xp-fleetlist">
-              {vehicles.map((v) => (
-                <li key={v.id} className={`xp-rowlink ${v.active ? "" : "is-off"}`}>
-                  <span className="xp-fleeticon">
-                    <Icon name="car" size={20} />
-                  </span>
-                  <div className="xp-fleetmain">
-                    <span>
-                      {/* Stretched over the row: clicking anywhere on it opens the vehicle */}
-                      <Link href={`/admin/expenses/fleet/${v.id}`} className="xp-fleetname xp-cardlink">
-                        {v.name}
-                      </Link>
-                      {v.is_sample && <span className="ap-badge is-sample xp-samplebadge">Sample</span>}
-                    </span>
-                    <span className="ap-muted">
-                      {v.trips} booking{v.trips === 1 ? "" : "s"} · {formatNumber(v.km)} km · Fuel {formatRupees(v.fuel)} · Repairs{" "}
-                      {formatRupees(v.repairs)}
-                    </span>
-                    {/* Phones only (admin-mobile.css): the same figures as labelled columns, in place of the line above */}
-                    <dl className="xp-fleetfacts">
-                      <div>
-                        <dt>Bookings</dt>
-                        <dd>{v.trips}</dd>
-                      </div>
-                      <div>
-                        <dt>Km</dt>
-                        <dd>{formatNumber(v.km)}</dd>
-                      </div>
-                      <div>
-                        <dt>Fuel</dt>
-                        <dd>{formatRupees(v.fuel)}</dd>
-                      </div>
-                      <div>
-                        <dt>Repairs</dt>
-                        <dd>{formatRupees(v.repairs)}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                  <FleetStatus active={v.active} onTrip={v.on_trip} />
-                  <Icon name="chevron" size={18} className="xp-rowchevron" />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="ap-panel">
-          <div className="ap-panel-head">
-            <h2>Drivers</h2>
-            <span className="ap-muted">{drivers.filter((d) => d.active).length} in use</span>
-          </div>
-
-          <form action={addDriver} className="xp-addrow xp-addrow-2">
-            <label className="ap-field">
-              <span>Driver name</span>
-              <input name="name" required minLength={2} maxLength={60} autoComplete="off" placeholder="e.g. Suresh" disabled={!canManage} />
-            </label>
-            <label className="ap-field">
-              <span>Mobile number</span>
-              <MobileInput name="phone" required autoComplete="off" disabled={!canManage} />
-            </label>
-            <SubmitButton className="ap-btn ap-btn-gold" locked={locked}>
-              <Icon name="plus" size={15} /> Add driver
-            </SubmitButton>
-          </form>
-
-          {drivers.length === 0 ? (
-            <p className="ap-empty-sm">No drivers yet. Add a driver above.</p>
-          ) : (
-            <ul className="xp-fleetlist">
-              {drivers.map((d) => (
-                <li key={d.id} className={`xp-rowlink ${d.active ? "" : "is-off"}`}>
-                  <span className="xp-fleeticon">
-                    <Icon name="steering" size={20} />
-                  </span>
-                  <div className="xp-fleetmain">
-                    <span>
-                      <Link href={`/admin/expenses/fleet/drivers/${d.id}`} className="xp-fleetname xp-cardlink">
-                        {d.name}
-                      </Link>
-                      {d.is_sample && <span className="ap-badge is-sample xp-samplebadge">Sample</span>}
-                    </span>
-                    <span className="ap-muted">
-                      <a href={`tel:+91${d.phone}`}>{formatPhone(d.phone)}</a> · {d.trips} booking{d.trips === 1 ? "" : "s"}
-                      {d.owed > 0 && <b className="xp-owed"> · {formatRupees(d.owed)} to pay</b>}
-                    </span>
-                    {/* Phones only: the same as labelled columns */}
-                    <dl className="xp-fleetfacts">
-                      <div>
-                        <dt>Mobile</dt>
-                        <dd>
-                          <a href={`tel:+91${d.phone}`}>{formatPhone(d.phone)}</a>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Bookings</dt>
-                        <dd>{d.trips}</dd>
-                      </div>
-                      <div>
-                        <dt>To pay</dt>
-                        <dd className={d.owed > 0 ? "is-owed" : ""}>{d.owed > 0 ? formatRupees(d.owed) : "Settled"}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                  <FleetStatus active={d.active} onTrip={d.on_trip} />
-                  <Icon name="chevron" size={18} className="xp-rowchevron" />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {/* The tabs on the left, "Add vehicle" / "Add driver" on the right (it opens a popup with the form) */}
+      <div className="xp-fleetbar">
+        <nav className="xp-fleettabs" aria-label="Vehicles or drivers">
+          {tabs.map((t) => (
+            <Link
+              key={t.id}
+              href={fleetHref(t.id)}
+              scroll={false}
+              replace
+              className={`xp-fleettab${tab === t.id ? " is-active" : ""}`}
+              aria-current={tab === t.id ? "page" : undefined}
+            >
+              <span className="xp-fleettab-icon" aria-hidden="true">
+                <Icon name={t.icon} size={20} />
+              </span>
+              <span className="xp-fleettab-text">
+                <strong>{t.label}</strong>
+                <small>{t.sub}</small>
+              </span>
+              <span className="xp-fleettab-count">{t.count}</span>
+            </Link>
+          ))}
+        </nav>
+        {/* Phones only: the open tab's line, which their slim tabs leave out */}
+        <p className="xp-fleetnote">{tabs.find((t) => t.id === tab)?.sub}</p>
+        <FleetAdd key={tab} kind={tab === "vehicles" ? "vehicle" : "driver"} locked={locked} />
       </div>
+
+      <section className="ap-panel xp-fleetpanel" aria-label={tab === "vehicles" ? "Vehicles" : "Drivers"}>
+        {items.length === 0 ? (
+          <div className="ap-empty">
+            <Icon name={tab === "vehicles" ? "car" : "steering"} size={32} />
+            <p>
+              {tab === "vehicles"
+                ? "No vehicles yet. Add your first car with “Add vehicle”."
+                : "No drivers yet. Add one with “Add driver”."}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop and tablet: where you are in the list and how many to a page on the left, the page numbers on
+                the right (as the bookings list; admin-mobile.css hides the row on phones, which scroll on instead) */}
+            <div className="xp-listbar">
+              <span className="ap-muted">
+                Showing <b>{from}</b>–<b>{from + items.length - 1}</b> of <b>{total}</b> {noun}
+              </span>
+              <PerPage value={size} options={sizes} label={tab === "vehicles" ? "Vehicles per page" : "Drivers per page"} />
+              <Pagination page={page} totalPages={totalPages} href={(n) => fleetHref(tab, n)} />
+            </div>
+            <FleetFeed key={`${tab}|${page}|${size}`} tab={tab} items={items} page={page} size={size} total={total} />
+          </>
+        )}
+      </section>
     </main>
   );
 }

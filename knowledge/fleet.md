@@ -4,27 +4,27 @@ This guide explains the **Expense Tracker → Vehicles & drivers** page: adding,
 
 ## The Vehicles & drivers page
 
-**Expense Tracker → Vehicles & drivers** lists the cars and drivers that can be picked when creating a booking. It has two panels, **Vehicles** and **Drivers**, each with a form to add one and the number in use. Each row shows a status:
+**Expense Tracker → Vehicles & drivers** lists the cars and drivers that can be picked when creating a booking. It has two tabs, **Vehicles** (open first) and **Drivers**. Each tab shows how many there are and how many are in use (the Drivers tab also shows what is still to pay them). Next to the tabs is **Add vehicle** or **Add driver**, for the open tab (on a phone, the round gold **+** button). The list shows 25 at a time: change it with the **per page** menu (10, 25, 50 or 100) and move between pages with the page numbers above the list. On a phone the list keeps loading as you scroll. Each card shows a status:
 
 - **Available**: in use and not on a trip today.
 - **On trip · VB-0042**: on that booking today (click it to open the booking).
 - **Switched off**: can't be picked for new bookings.
 
-Vehicle rows also show the number of bookings, km, fuel and repairs. Driver rows show the mobile number, bookings and any amount still to pay. Click a row to open its page.
+Vehicle cards also show the number of bookings, km, fuel and repairs. Driver cards show the mobile number, bookings and any amount still to pay. Click a card to open its page.
 
 ## Adding a vehicle
 
-1. Open **Expense Tracker → Vehicles & drivers**.
-2. In the **Vehicles** panel, type the name in **New vehicle (car)**, for example a model and colour.
-3. Press **Add vehicle**.
+1. Open **Expense Tracker → Vehicles & drivers** (the **Vehicles** tab).
+2. Press **Add vehicle** (on a phone, the round **+** button).
+3. Type the **Vehicle name**, for example a model and colour, and press **Add vehicle** in the window.
 
 The name must be 2 to 60 letters, and two vehicles can't have the same name. Only cars can be added for now. A vehicle can also be added from the booking form with **+ New vehicle**; it is then chosen for that booking. Loan and insurance details can be added later on the vehicle's page.
 
 ## Adding a driver
 
-1. Open **Expense Tracker → Vehicles & drivers**.
-2. In the **Drivers** panel, fill in **Driver name** and **Mobile number**.
-3. Press **Add driver**.
+1. Open **Expense Tracker → Vehicles & drivers** and choose the **Drivers** tab.
+2. Press **Add driver** (on a phone, the round **+** button).
+3. Fill in **Driver name** and **Mobile number**, and press **Add driver** in the window.
 
 The name must be 2 to 60 letters, and the mobile number must be a valid 10-digit number. Two drivers can't have the same mobile number. A driver can also be added from the booking form with **+ New driver**.
 
