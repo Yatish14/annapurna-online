@@ -54,8 +54,11 @@ async function booking(start: number, total: number | null, received = 0, custom
 
 test.beforeAll(async () => {
   expect(databaseKind()).toBe("pglite"); // never anything else
-  await query("INSERT INTO users (mobile, name, role, password_hash, created_by) VALUES ('9000000301', 'Discount Admin', 'admin', 'x', 'tests')");
-  [admin] = await query<SessionUser>("SELECT id::int AS id, mobile, name, role FROM users WHERE mobile = '9000000301'");
+  await query("INSERT INTO users (mobile, name, role, password_hash, created_by) VALUES ('9000000311', 'Discount Admin', 'admin', 'x', 'tests')");
+  // Its own number (chats.spec.ts uses 9000000301 in the same database); access as currentUser() gives it
+  [admin] = await query<SessionUser>(
+    "SELECT id::int AS id, mobile, name, role, json_build_object('print', print_access, 'expense', expense_access) AS access FROM users WHERE mobile = '9000000311'",
+  );
   [{ id: vehicleId }] = await query<{ id: number }>("INSERT INTO vehicles (name) VALUES ('Discount Test Innova') RETURNING id::int AS id");
   [{ id: driverId }] = await query<{ id: number }>("INSERT INTO drivers (name, phone) VALUES ('Discount Test Driver', '9000000309') RETURNING id::int AS id");
 });

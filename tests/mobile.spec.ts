@@ -104,7 +104,9 @@ test.describe("on a phone", () => {
     await page.goto("/admin/expenses/bookings/new");
     const form = page.locator("form.xp-form");
     await expect(form).toHaveAttribute("data-step", "1");
-    await expect(page.locator(".xp-steps")).toContainText("Step 1 of 4");
+    // The form's own step bar (the loading skeleton draws one too, without the label, for a moment)
+    const steps = page.getByRole("navigation", { name: "Steps" });
+    await expect(steps).toContainText("Step 1 of 4");
 
     // Nothing filled: Next stays on step 1
     await page.locator(".xp-stepnext").click();
@@ -118,7 +120,7 @@ test.describe("on a phone", () => {
     await expect(form).toHaveAttribute("data-step", "2");
 
     // Straight to the last step, and Create: it goes back to step 2, to the vehicle, and nothing is saved
-    await page.locator(".xp-steps li").nth(3).locator("button").click();
+    await steps.locator("li").nth(3).locator("button").click();
     await expect(form).toHaveAttribute("data-step", "4");
     await page.locator(".xp-formsave").click();
     await expect(form).toHaveAttribute("data-step", "2");
@@ -146,7 +148,7 @@ test.describe("on a desktop", () => {
     await expect(page.locator(".ap-tiles")).toBeVisible();
 
     await page.goto("/admin/expenses/bookings/new");
-    await expect(page.locator(".xp-steps")).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "Steps" })).toBeHidden();
     await expect(page.locator(".xp-stepnext")).toBeHidden();
     // All six sections at once, and Create stops on the first empty field as it always did
     const sections = page.locator("form.xp-form > section");

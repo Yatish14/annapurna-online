@@ -36,6 +36,8 @@ async function counts(): Promise<Record<(typeof WATCHED)[number] | "assistant_dr
   return Object.fromEntries(entries) as Record<(typeof WATCHED)[number] | "assistant_drafts", number>;
 }
 
+/** The booking the payment and fuel drafts are for (VB-0001 unless another test file booked first) */
+let VB = "VB-0001";
 let admin: SessionUser;
 let other: SessionUser;
 /** Any of the three draft tools (their inputs differ, so they're called through this plain shape) */
@@ -71,15 +73,15 @@ test.beforeAll(async () => {
   for (const [mobile, name] of [["9000000201", "Drafts Admin"], ["9000000202", "Other Admin"]]) {
     await query("INSERT INTO users (mobile, name, role, password_hash, created_by) VALUES ($1, $2, 'admin', 'not-a-real-hash', 'tests')", [mobile, name]);
   }
-  const users = await query<SessionUser>("SELECT id::int AS id, mobile, name, role FROM users WHERE mobile IN ('9000000201', '9000000202') ORDER BY mobile");
+  const users = await query<SessionUser>("SELECT id::int AS id, mobile, name, role, json_build_object('print', print_access, 'expense', expense_access) AS access FROM users WHERE mobile IN ('9000000201', '9000000202') ORDER BY mobile");
   [admin, other] = users;
   const [v] = await query<{ id: number }>("INSERT INTO vehicles (name) VALUES ('Test Carens') RETURNING id::int AS id");
   const [d] = await query<{ id: number }>("INSERT INTO drivers (name, phone) VALUES ('Test Driver', '9000000209') RETURNING id::int AS id");
-  // A booking for the payment and fuel drafts: VB-0001, ₹10,000, nothing paid
-  await query(
+  // A booking for the payment and fuel drafts: ₹10,000, nothing paid
+  [{ trip_no: VB }] = await query<{ trip_no: string }>(
     `INSERT INTO trips (vehicle_id, driver_id, customer_name, customer_phone, start_date, end_date, pickup_state, pickup_city,
                         drop_state, drop_city, total_amount, driver_amount, created_by)
-     VALUES ($1, $2, 'Payment Test Customer', '9876500002', $3, $3, 'Andhra Pradesh', 'Vijayawada', 'Andhra Pradesh', 'Guntur', 10000, 1500, 'tests')`,
+     VALUES ($1, $2, 'Payment Test Customer', '9876500002', $3, $3, 'Andhra Pradesh', 'Vijayawada', 'Andhra Pradesh', 'Guntur', 10000, 1500, 'tests') RETURNING trip_no`,
     [v.id, d.id, inDays(5)],
   );
 });
@@ -88,16 +90,16 @@ test("a draft never writes: the draft tools change no bookings, payments, fuel o
   const before = await counts();
   // Ready ones (each keeps one row in assistant_drafts, nothing else)
   await readyDraft(BOOKING, booking(20));
-  await readyDraft(PAYMENT, { booking: "VB-0001", amount: 2000, method: "upi" });
-  await readyDraft(FUEL, { booking: "VB-0001", amount: 3000, litres: 30 });
+  await readyDraft(PAYMENT, { booking: VB, amount: 2000, method: "upi" });
+  await readyDraft(FUEL, { booking: VB, amount: 3000, litres: 30 });
   await readyDraft(FUEL, { vehicle: "Carens", amount: 1500 });
   // Refused or unclear ones (no row at all)
   for (const [tool, args] of [
     [BOOKING, { ...booking(20), customer_phone: undefined }], // phone missing
-    [BOOKING, booking(5)], // vehicle busy (VB-0001)
+    [BOOKING, booking(5)], // vehicle busy (VB)
     [BOOKING, { ...booking(20), vehicle: "Scorpio" }], // no such vehicle
-    [PAYMENT, { booking: "VB-0001", amount: 2000 }], // no method
-    [PAYMENT, { booking: "VB-0001", amount: 2000, method: "cash", paid_on: inDays(1) }], // in the future
+    [PAYMENT, { booking: VB, amount: 2000 }], // no method
+    [PAYMENT, { booking: VB, amount: 2000, method: "cash", paid_on: inDays(1) }], // in the future
     [FUEL, { amount: 1000 }], // for what?
   ] as [Tool, Record<string, unknown>][]) {
     expect((await draft(tool, args)).data.ready).toBe(false);
@@ -152,10 +154,13 @@ test("bookingSoFar: only the previous answer's attempt, and only when it made no
 });
 
 test("Confirm writes exactly once, even pressed five times at the same moment", async () => {
+  // Counted from here: other test files share this database (discounts.spec.ts confirms drafts too)
+  const VIA_ASSIST = "SELECT count(*)::int AS n FROM activity_log WHERE details LIKE '%via Annapurna Assist'";
+  const viaAssist = await one(VIA_ASSIST);
   for (const [kind, tool, args, table] of [
     ["booking", BOOKING, booking(30), "trips"],
-    ["payment", PAYMENT, { booking: "VB-0001", amount: 2500, method: "cash" }, "trip_payments"],
-    ["fuel", FUEL, { booking: "VB-0001", amount: 3150, litres: 30 }, "vehicle_expenses"],
+    ["payment", PAYMENT, { booking: VB, amount: 2500, method: "cash" }, "trip_payments"],
+    ["fuel", FUEL, { booking: VB, amount: 3150, litres: 30 }, "vehicle_expenses"],
   ] as const) {
     const id = await readyDraft(tool, args);
     const before = await counts();
@@ -172,7 +177,7 @@ test("Confirm writes exactly once, even pressed five times at the same moment", 
     expect((await counts())[table]).toBe(after[table]);
   }
   // The log says where they came from
-  expect(await one("SELECT count(*)::int AS n FROM activity_log WHERE details LIKE '%via Annapurna Assist'")).toBe(3);
+  expect(await one(VIA_ASSIST)).toBe(viaAssist + 3);
 });
 
 test("only the admin who asked can confirm or cancel; cancelled and expired drafts can't be confirmed", async () => {
@@ -203,8 +208,8 @@ test("a save that fails puts the draft back, half-saves nothing, and works once 
     `INSERT INTO trips (vehicle_id, driver_id, customer_name, customer_phone, start_date, end_date, pickup_state, pickup_city,
                         drop_state, drop_city, created_by)
      SELECT vehicle_id, driver_id, 'Got There First', '9876500003', $1, $1, pickup_state, pickup_city, drop_state, drop_city, 'tests'
-     FROM trips WHERE trip_no = 'VB-0001' RETURNING id::int AS id`,
-    [inDays(51)],
+     FROM trips WHERE trip_no = $2 RETURNING id::int AS id`,
+    [inDays(51), VB],
   );
   const before = await counts();
   const refused = await confirmDraftAs(admin, id);

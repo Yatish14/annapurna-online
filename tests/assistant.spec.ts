@@ -18,6 +18,17 @@ async function answerText(res: { text(): Promise<string> }): Promise<string> {
 /** The full Assistant page. The side panel is in the page too (hidden), with its own question box, so look only here. */
 const fullPage = (page: Page) => page.locator(".as-page:not(.is-panel)");
 
+/**
+ * A chat address that isn't theirs (or is gone) shows the not-found page. Its status is 200, not 404: the skeleton
+ * (app/admin/assistant/loading.tsx) starts the response before the page checks the chat, and the status can't change
+ * once it has (Next's loading.md, "Status codes"). Next adds a noindex tag instead.
+ */
+async function expectNotFound(page: Page, address: string) {
+  await page.goto(address);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.locator(".as-thread")).toHaveCount(0);
+}
+
 test("an admin can chat: answers, follow-ups, off-topic, errors, Stop and the daily count", async ({ page }) => {
   await signIn(page, "admin");
   await page.goto("/admin/assistant");
@@ -398,7 +409,7 @@ test("a saved chat opens again at its own address, with its chips, cards and its
   // Someone else's chat doesn't exist for them
   const owner = await (await browser.newContext()).newPage();
   await signIn(owner, "owner");
-  expect((await owner.goto(address))?.status()).toBe(404);
+  await expectNotFound(owner, address);
 });
 
 // 5.4: the chat list is the admin's own saved chats, from the database; a chat opens from it with its messages
@@ -502,7 +513,7 @@ test("a chat can be renamed (kept after a reload) and deleted (gone for good)", 
   await expect(list.locator(".as-history-item", { hasText: "Sunday trips" })).toHaveCount(0);
   await page.reload();
   await expect(list.locator(".as-history-item", { hasText: "Sunday trips" })).toHaveCount(0);
-  expect((await page.goto(address))?.status()).toBe(404);
+  await expectNotFound(page, address);
 });
 
 // 5.8: search, on the server. (The fake title copies the question, so the word is in the title too; the snippet shows
@@ -530,26 +541,29 @@ test("search finds a chat by words in its messages, shows where they matched, an
   await expect(chat.locator(".as-history")).toContainText("No chats match.");
 });
 
-test("a viewer can open the assistant but not ask it", async ({ page }) => {
+// Read-only access to both modules (the "viewer" sign-in, docs/access-and-demo-plan.md 1.5): Assist answers and looks
+// things up, but offers no draft tools, so nothing can be prepared to save
+test("read-only access: Assist answers and looks things up, but has no draft tools", async ({ page }) => {
   await signIn(page, "viewer");
   await page.goto("/admin/assistant");
 
-  // The page is there, view only
+  // The question box works, with no "view only" note
   const chat = fullPage(page);
-  await expect(chat.getByText("View only: asking questions is for admins.")).toBeVisible();
-  // Viewers can't ask, so they have no chats of their own (5.4: each admin sees only their own)
-  await expect(chat.locator(".as-history")).toContainText("Your chats will show here.");
-  const send = chat.getByRole("button", { name: "Send" });
-  await expect(send).toHaveAttribute("aria-disabled", "true");
+  await expect(chat.getByLabel("Your question")).toBeEditable();
+  await expect(chat.getByText(/View only/)).toHaveCount(0);
 
-  // Pressing Send says why instead of doing nothing. `force`: Playwright won't click an aria-disabled
-  // button by itself, but a person can (it's a real button, greyed out), and that's what we're testing.
-  await send.click({ force: true });
-  await expect(page.getByText("Viewers can read Annapurna Assist but can't ask questions.")).toBeVisible();
+  const chatId = randomUUID();
+  const ask = async (message: string) => page.request.post("/api/assistant", { data: { message, chatId } });
+  // Looking up works
+  const lookup = await ask('[tool:list_bookings {"status":"upcoming"}] Which bookings are upcoming?');
+  expect(lookup.status()).toBe(200);
+  expect(await answerText(lookup)).toContain("list_bookings: found");
 
-  // And the server says no too: greyed-out buttons are only for show, this is the real check (1.6)
-  const res = await page.request.post("/api/assistant", { data: { message: "How many bookings today?" } });
-  expect(res.status()).toBe(403);
+  // A draft doesn't: the tool isn't offered, so it never runs (asked for anyway, it's refused) and makes no card
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(Date.now() + 300 * 86_400_000);
+  const args = { customer_name: "Read Only Customer", customer_phone: "9876543211", vehicle: "the Carens", driver: "Test Driver", start_date: day, days: 1, pickup_city: "Vijayawada", drop_city: "Guntur" };
+  const refused = await answerText(await ask(`[tool:draft_booking ${JSON.stringify(args)}] Book it`));
+  expect(refused).toContain('Tool "draft_booking" not found.');
 });
 
 // 5.2: a chat belongs to the admin who started it. The server reads its history from the database, so a question
