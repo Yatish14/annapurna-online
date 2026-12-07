@@ -68,7 +68,9 @@ export default async function TripPage({ params, searchParams }: { params: Param
   // Own use: the owner took it for themselves, nothing is charged; no driver: the owner drove it
   const own = trip.own_use;
   const noDriver = trip.driver_id === null;
-  const driverTile = noDriver
+  // One shape for every tile (some have a line under the figure), so both lists below are the same type
+  type Tile = { label: string; value: string; sub?: string; tone: string };
+  const driverTile: Tile = noDriver
     ? { label: "Driver", value: "Self-driven", sub: "No driver to pay", tone: "plum" }
     : {
         label: "Driver",
@@ -76,7 +78,7 @@ export default async function TripPage({ params, searchParams }: { params: Param
         sub: trip.driver_amount === null ? undefined : owed > 0 ? `${formatRupees(owed)} to pay` : "Settled",
         tone: "plum",
       };
-  const tiles = own
+  const tiles: Tile[] = own
     ? [
         { label: "Own use", value: "Nothing charged", sub: trip.customer_name, tone: "navy" },
         driverTile,
