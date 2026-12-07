@@ -86,7 +86,8 @@
   .xp-formbar { bottom: var(--tabbar-space); }
   /* The chat page fills the screen between the top bar (--bar-h, 54px) and the tab bar */
   :root { --bar-h: 54px; }
-  .as-page { height: calc(100vh - var(--bar-h) - var(--tabbar-space)); height: calc(100dvh - var(--bar-h) - var(--tabbar-space)); }
+  .ap-content:has(> .as-page) { height: calc(100vh - var(--bar-h) - var(--tabbar-space)); height: calc(100dvh - var(--bar-h) - var(--tabbar-space)); }
+  .as-page { height: auto; }
   /* The tab bar already leaves room for the home indicator; the extra space is for the raised Assist button */
   .as-composer { padding-bottom: 30px; }
 
@@ -208,8 +209,8 @@
   /* The full Assist page (/admin/assistant…) is a chat app of its own: no top bar, no tab bar. Its navy header at the
      top (with ← back, your chats, new chat), the messages scrolling in the middle, the message box fixed at the bottom */
   .ap-shell:has(.ap-content > .as-page) :is(.ap-mobilebar, .ap-tabbar) { display: none; }
-  .ap-shell:has(.ap-content > .as-page) .ap-content { padding-bottom: 0; }
-  .ap-content > .as-page { height: 100vh; height: 100dvh; }
+  .ap-shell:has(.ap-content > .as-page) .ap-content { padding-bottom: 0; height: 100vh; height: 100dvh; }
+  .ap-content > .as-page { height: auto; min-height: 0; }
   /* Room for the phone's clock and camera at the top, and its home indicator under the message box */
   .ap-content > .as-page .as-head { padding-top: calc(10px + env(safe-area-inset-top)); gap: 10px; }
   /* The message box docked at the bottom edge, like ChatGPT or Gemini: no band or line around it, a small margin
@@ -282,6 +283,7 @@
   }
   .xp-newfab svg { width: 26px; height: 26px; stroke-width: 2.2; }
   .xp-newfab-text { display: none; }
+  .ap-pagehead-side:has(> .xp-newfab:only-child) { display: contents; }
   .ap-page:has(.xp-newfab) { padding-bottom: 96px; }
 
   /* ---------- M6: one booking (bookings/[tripNo]/page.tsx) ---------- */

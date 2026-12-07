@@ -87,6 +87,19 @@ test("demo Assist answers with scripted replies on sample data and never hits th
   const chat = page.locator(".as-page:not(.is-panel)");
   await expect(chat).toContainText("This is a demo: Assist answers a few questions about the sample data.");
 
+  // Demo banner sits above the Assist layout without clipping the header or overflowing the viewport
+  const layoutBoxes = await page.evaluate(() => {
+    const bar = document.querySelector(".ap-demobar")?.getBoundingClientRect();
+    const brand = document.querySelector(".as-history-brand")?.getBoundingClientRect();
+    return {
+      barBottom: bar?.bottom ?? 0,
+      brandTop: brand?.top ?? 0,
+      overflow: document.documentElement.scrollHeight - window.innerHeight,
+    };
+  });
+  expect(layoutBoxes.brandTop).toBeGreaterThanOrEqual(layoutBoxes.barBottom - 1);
+  expect(layoutBoxes.overflow).toBeLessThanOrEqual(1);
+
   // Exactly the 4 scripted suggestion chips
   const chips = chat.locator(".as-suggest button");
   await expect(chips).toHaveCount(4);
@@ -107,7 +120,7 @@ test("demo Assist answers with scripted replies on sample data and never hits th
 
   // Nothing was saved to chats or usage in the database
   await page.reload();
-  await expect(chat.getByText("50 questions left today")).toBeVisible();
+  await expect(chat.getByText("Demo mode: scripted replies only — nothing is sent to Google.")).toBeVisible();
   await expect(chat.locator(".as-history li")).toHaveCount(0);
   await expect(chat.getByText("Your chats will show here.")).toBeVisible();
 
@@ -206,4 +219,46 @@ test("demo login is locked on Users & roles and My account, including server act
   await expect(ownerPage.locator(".ap-user", { hasText: "Test Viewer" })).toBeVisible();
 
   await ownerPage.close();
+});
+
+test("Add user button opens a popup on desktop and mobile, validates inline, and creates a user", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/admin/users");
+
+  // Desktop: header button opens the popup
+  await page.getByRole("button", { name: "Add user" }).click();
+  const modal = page.locator(".xp-modal");
+  await expect(modal.getByRole("heading", { name: "Add a user" })).toBeVisible();
+
+  // Duplicate mobile stays in the popup with an inline error
+  await modal.getByLabel("Full name").fill("Duplicate User");
+  await modal.getByLabel("Mobile number").fill("9000000002");
+  await modal.getByLabel("Password").fill("password123");
+  await modal.getByRole("button", { name: "Add user" }).click();
+  await expect(modal.getByText("A user with that mobile number already exists.")).toBeVisible();
+
+  // Valid new user creates the row and closes the popup
+  await modal.getByLabel("Full name").fill("Popup Test User");
+  await modal.getByLabel("Mobile number").fill("9888888888");
+  await modal.getByRole("button", { name: "Add user" }).click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByText("Popup Test User can now sign in")).toBeVisible();
+  const newRow = page.locator(".ap-user", { hasText: "Popup Test User" });
+  await expect(newRow).toBeVisible();
+
+  // Clean up the test user
+  await newRow.getByRole("button", { name: "Remove" }).click();
+  await page.locator(".xp-modal").getByRole("button", { name: "Remove" }).click();
+  await expect(newRow).toHaveCount(0);
+
+  // Mobile: floating "+" button opens the popup and Escape closes it
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fab = page.getByRole("button", { name: "Add user" });
+  await expect(fab).toBeVisible();
+  const box = await fab.boundingBox();
+  expect(box && box.y + box.height <= 844 && box.x + box.width <= 390).toBe(true);
+  await fab.click();
+  await expect(page.locator(".xp-modal").getByRole("heading", { name: "Add a user" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".xp-modal")).toHaveCount(0);
 });

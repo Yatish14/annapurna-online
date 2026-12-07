@@ -96,7 +96,7 @@ export default function Composer({ busy, onSend, onStop, left }: Props) {
   const box = useRef<HTMLTextAreaElement>(null);
   const voice = useRef<HTMLDivElement>(null);
   const language = LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
-  const { canUse, strictPrivacy, notify } = useAssist();
+  const { canUse, demo, strictPrivacy, notify } = useAssist();
   /** Viewers: everything looks the same but greyed out; touching it says why */
   const locked = canUse ? {} : { "aria-disabled": true as const };
   const tellViewer = () => notify(VIEW_ONLY.ask);
@@ -340,12 +340,18 @@ export default function Composer({ busy, onSend, onStop, left }: Props) {
         </div>
       </form>
       <p className="as-footnote">
-        {!canUse
-          ? "View only: your access doesn't include asking questions."
-          : left > 0
-            ? `${left} questions left today`
-            : "No questions left today. The limit resets at midnight."}{" "}
-        · <span title={strictPrivacy ? PRIVACY_NOTE.strict.long : PRIVACY_NOTE.normal.long}>{strictPrivacy ? PRIVACY_NOTE.strict.short : PRIVACY_NOTE.normal.short}</span>
+        {demo ? (
+          "Demo mode: scripted replies only — nothing is sent to Google."
+        ) : (
+          <>
+            {!canUse
+              ? "View only: your access doesn't include asking questions."
+              : left > 0
+                ? `${left} questions left today`
+                : "No questions left today. The limit resets at midnight."}{" "}
+            · <span title={strictPrivacy ? PRIVACY_NOTE.strict.long : PRIVACY_NOTE.normal.long}>{strictPrivacy ? PRIVACY_NOTE.strict.short : PRIVACY_NOTE.normal.short}</span>
+          </>
+        )}
       </p>
     </div>
   );

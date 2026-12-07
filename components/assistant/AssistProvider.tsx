@@ -226,7 +226,7 @@ export default function AssistProvider({
   // (the API route checks it again on the server, and later the server actions will too)
   function send(chatId: string, question: string, voice: SpokenLanguage | null = null) {
     if (!canUse) return notify(VIEW_ONLY.ask);
-    if (live || asked >= DAILY_LIMIT) return;
+    if (live || (!demo && asked >= DAILY_LIMIT)) return;
     const time = clock();
     const answer: Message = { id: newId("msg"), role: "assistant", text: "", time };
 
@@ -244,7 +244,7 @@ export default function AssistProvider({
       const others = cs.filter((c) => c.id !== chatId);
       return chat.messages.length ? [updated, ...others] : [emptyChat(), updated, ...others];
     });
-    setAsked((n) => n + 1);
+    if (!demo) setAsked((n) => n + 1);
 
     const controller = new AbortController();
     abort.current = controller;
