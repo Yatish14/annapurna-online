@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import Flash from "@/components/admin/Flash";
 import Lotus from "@/components/admin/Lotus";
@@ -35,6 +36,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="ap-login">
+      {/* Out to the public website (the landing page) */}
+      <Link href="/" className="ap-login-home">
+        ← Back to website
+      </Link>
       {/* e.g. "You've signed out" after logging out */}
       {flash && <Flash params={new URLSearchParams({ flash })} />}
       <form action={login} className="ap-login-card">

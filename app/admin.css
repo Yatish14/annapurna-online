@@ -87,6 +87,15 @@ button { font: inherit; }
     radial-gradient(600px 400px at 10% 90%, rgba(201,162,74,.18), transparent 60%),
     linear-gradient(160deg, var(--navy-950), var(--navy-900) 50%, #0b2a3c);
 }
+.ap-login { position: relative; }
+/* Back to the landing page, top left on the navy (above the sheet on phones) */
+.ap-login-home {
+  position: absolute; z-index: 1; top: calc(16px + env(safe-area-inset-top)); left: 16px;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(201,162,74,.45);
+  background: rgba(255,255,255,.06); color: var(--gold-300); font-size: .88rem; font-weight: 600; text-decoration: none;
+}
+.ap-login-home:hover { background: rgba(255,255,255,.12); }
+.ap-login-home:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 3px; }
 .ap-login-card { width: min(400px, 100%); padding: 32px; border-radius: 24px; background: var(--surface); box-shadow: 0 40px 80px -30px rgba(0,0,0,.6); }
 .ap-login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
 .ap-login-brand strong { display: block; font-family: var(--serif); font-size: 1.3rem; font-weight: 600; line-height: 1.1; }
