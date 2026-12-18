@@ -30,7 +30,10 @@
     "story:bake": "node --env-file-if-exists=.env.local scripts/blender/run.mjs bake_shop.py",
     "story:dad": "node --env-file-if-exists=.env.local scripts/blender/run.mjs prepare_dad.py",
     "story:car": "node --env-file-if-exists=.env.local scripts/blender/run.mjs prepare_car.py",
-    "story:roadside": "node --env-file-if-exists=.env.local scripts/blender/run.mjs prepare_roadside.py"
+    "story:roadside": "node --env-file-if-exists=.env.local scripts/blender/run.mjs prepare_roadside.py",
+    "story:art": "node scripts/story-art.mjs",
+    "story:film": "node --env-file-if-exists=.env.local scripts/blender/run.mjs build_film.py",
+    "story:encode": "node --env-file-if-exists=.env.local scripts/blender/run.mjs encode_film.py"
   },
   "dependencies": {
     "@langchain/core": "^1.3.4",

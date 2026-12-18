@@ -78,6 +78,11 @@ const SKETCHFAB = {
   dad_sample: "a7fcb7ce36984b1b860ac7e476033bb1",
   headphones: "05735b74d3524f00b648231138122a28", // Sony MDR-7506, worn by dad at the desk
   coconut_palm: "26e787f2ff2e4c0fb004c3b0210805a3", // the trees along the road (Coconut Palm, evolveduk)
+  // The film's road (docs/3d-story-film.md): autos and two-wheelers, as in the shop's street
+  auto_green: "5775d012693741008acff9dad410e92d", // yellow-and-green auto-rickshaw (Autorikshaw - Indian Tuk Tuk)
+  auto_black: "c7c87455ad014b3f9fc8c9fb2d164a61", // black-and-yellow auto-rickshaw
+  motorbike: "94cbc0051ad6490b94a99ad4e047a9eb", // red commuter motorbike
+  scooter: "e1f193f3097344df851db30d07332257", // white scooter
 };
 
 // ---------------------------------------------------------------- helpers
