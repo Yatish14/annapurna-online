@@ -22,3 +22,7 @@ playwright-report/
 evals/results/tools-replay*.json
 evals/results/*-fake.json
 evals/results/.partial-*
+
+# 3D story: downloaded source models and textures (only the finished .glb in public/story/ is committed)
+/assets/3d/source/
+/assets/3d/build/
