@@ -1,6 +1,8 @@
 # /story as a film: plan and how to run it
 
-The real-time 3D `/story` (docs/3d-story-plan.md) is kept as it is. This is the second approach, like the reference site
+The real-time 3D `/story` (docs/3d-story-plan.md) is retired: `/story` now redirects here, and its page is kept
+commented out in `app/story/page.tsx`. The website's "Step inside in 3D" button links straight to the film, which also
+carries the 3D credits at its end. This is the second approach, like the reference site
 genzwebdeveloper.com: each chapter is rendered in Blender as a short video, and the page moves through the video as you
 scroll. A pre-rendered film can use much heavier light, shadows and detail than a phone can draw live, and it plays the
 same on every device.

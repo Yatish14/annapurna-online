@@ -125,10 +125,21 @@ export default function LandingMarkup() {
             <p className="hero-lead reveal" style={{ "--d": ".15s" } as React.CSSProperties}>From Aadhaar, PAN and certificates to bill payments, AEPS cash withdrawal and flight, train &amp; bus tickets — handled quickly, carefully and close to home.</p>
             <p className="hero-tag te-sans reveal" style={{ "--d": ".2s" } as React.CSSProperties}>మీ అవసరాలన్నింటికీ ఒకే చోట… వేగవంతమైన సేవలు… మీ సౌలభ్యం కోసం…</p>
             <div className="hero-actions reveal" style={{ "--d": ".25s" } as React.CSSProperties}>
+              {/* The 3D film of the shop and the car (/story/film): the hero's eye-catcher, a row of its own above
+                  the other buttons (styles: .btn-film in app/landing.css) */}
+              <a className="btn-film" href="/story/film">
+                <span className="btn-film-play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+                </span>
+                <span className="btn-film-text">
+                  <small>New · A short 3D film</small>
+                  <b>Step inside in 3D</b>
+                  <span className="btn-film-te" lang="te">మా షాప్‌లోకి రండి</span>
+                </span>
+                <svg className="icon btn-film-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+              </a>
               <a className="btn btn-gold" href="tel:+919949810683"><svg className="icon"><use href="#i-phone"/></svg>Call 99498 10683</a>
               <a className="btn btn-ghost" href="#services">Explore Services <svg className="icon"><use href="#i-arrow"/></svg></a>
-              {/* The 3D film of the shop and the car (/story) */}
-              <a className="btn btn-ghost" href="/story">Step inside in 3D <svg className="icon"><use href="#i-arrow"/></svg></a>
             </div>
             <div className="hero-meta reveal" style={{ "--d": ".3s" } as React.CSSProperties}>
               <div><svg className="icon"><use href="#i-layers"/></svg>20+ services, one counter</div>
