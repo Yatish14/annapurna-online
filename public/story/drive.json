@@ -1,0 +1,47 @@
+{
+  "about": "Written by scripts/blender/prepare_dad.py: the Sit_Driving loop's timing, for the car's moving parts.",
+  "seconds": 6,
+  "steerDegrees": 6,
+  "gear": [
+    {
+      "at": 0.0,
+      "forward": 9,
+      "side": 0
+    },
+    {
+      "at": 0.2,
+      "forward": 9,
+      "side": 0
+    },
+    {
+      "at": 0.24,
+      "forward": 0,
+      "side": 0
+    },
+    {
+      "at": 0.28,
+      "forward": -9,
+      "side": 0
+    },
+    {
+      "at": 0.7,
+      "forward": -9,
+      "side": 0
+    },
+    {
+      "at": 0.74,
+      "forward": 0,
+      "side": 0
+    },
+    {
+      "at": 0.78,
+      "forward": 9,
+      "side": 0
+    },
+    {
+      "at": 1.0,
+      "forward": 9,
+      "side": 0
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "samples": 256,
+  "groups": {
+    "room": {
+      "file": "/story/lightmaps/room.webp",
+      "intensity": 1.9573
+    },
+    "props": {
+      "file": "/story/lightmaps/props.webp",
+      "intensity": 1.45871
+    },
+    "outside": {
+      "file": "/story/lightmaps/outside.webp",
+      "intensity": 1.83623
+    },
+    "ground": {
+      "file": "/story/lightmaps/ground.webp",
+      "intensity": 1.56985
+    },
+    "vertex": {
+      "attribute": "Light",
+      "intensity": 4.01353
+    }
+  }
+}

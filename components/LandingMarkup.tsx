@@ -127,6 +127,8 @@ export default function LandingMarkup() {
             <div className="hero-actions reveal" style={{ "--d": ".25s" } as React.CSSProperties}>
               <a className="btn btn-gold" href="tel:+919949810683"><svg className="icon"><use href="#i-phone"/></svg>Call 99498 10683</a>
               <a className="btn btn-ghost" href="#services">Explore Services <svg className="icon"><use href="#i-arrow"/></svg></a>
+              {/* The 3D film of the shop and the car (/story) */}
+              <a className="btn btn-ghost" href="/story">Step inside in 3D <svg className="icon"><use href="#i-arrow"/></svg></a>
             </div>
             <div className="hero-meta reveal" style={{ "--d": ".3s" } as React.CSSProperties}>
               <div><svg className="icon"><use href="#i-layers"/></svg>20+ services, one counter</div>

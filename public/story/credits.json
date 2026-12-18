@@ -1,0 +1,362 @@
+[
+  {
+    "name": "Rollershutter Door",
+    "author": "MP",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/rollershutter_door",
+    "kind": "model"
+  },
+  {
+    "name": "Ceiling Fan",
+    "author": "Ulan Cabanilla",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/ceiling_fan",
+    "kind": "model"
+  },
+  {
+    "name": "Mounted Fluorescent Lights",
+    "author": "Ulan Cabanilla",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/mounted_fluorescent_lights",
+    "kind": "model"
+  },
+  {
+    "name": "Wall Clock",
+    "author": "PierreB3D",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/wall_clock",
+    "kind": "model"
+  },
+  {
+    "name": "Desk Lamp Arm 01",
+    "author": "Yann Kervran, Kuutti Siitonen",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/desk_lamp_arm_01",
+    "kind": "model"
+  },
+  {
+    "name": "Steel Frame Shelves 01",
+    "author": "James Ray Cock",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/steel_frame_shelves_01",
+    "kind": "model"
+  },
+  {
+    "name": "Cardboard Box 01",
+    "author": "Rahul Chaudhary",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/cardboard_box_01",
+    "kind": "model"
+  },
+  {
+    "name": "Binder Notebook",
+    "author": "DaDrood",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/binder_notebook",
+    "kind": "model"
+  },
+  {
+    "name": "Office Notepads",
+    "author": "Ulan Cabanilla",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/office_notepads",
+    "kind": "model"
+  },
+  {
+    "name": "Stationery Supplies",
+    "author": "Mateusz Sadek",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/stationery_supplies",
+    "kind": "model"
+  },
+  {
+    "name": "Clipboard",
+    "author": "ProgrammerOnCoffee",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/clipboard",
+    "kind": "model"
+  },
+  {
+    "name": "Vintage Stapler",
+    "author": "Mateusz Sadek",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/vintage_stapler",
+    "kind": "model"
+  },
+  {
+    "name": "Plastic Monobloc Chair 01",
+    "author": "Kuutti Siitonen",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+    "kind": "model"
+  },
+  {
+    "name": "Hanging Picture Frame 01",
+    "author": "James Ray Cock",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/hanging_picture_frame_01",
+    "kind": "model"
+  },
+  {
+    "name": "Security Camera 01",
+    "author": "Alexander Otterbeck, Yann Kervran",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/security_camera_01",
+    "kind": "model"
+  },
+  {
+    "name": "Exterior Aircon Unit",
+    "author": "Monsta3D",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/exterior_aircon_unit",
+    "kind": "model"
+  },
+  {
+    "name": "Street Lamp 01",
+    "author": "Josh Dean",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/street_lamp_01",
+    "kind": "model"
+  },
+  {
+    "name": "Modular Electricity Poles",
+    "author": "James Ray Cock",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/modular_electricity_poles",
+    "kind": "model"
+  },
+  {
+    "name": "Modular Electric Cables",
+    "author": "Kuutti Siitonen",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/modular_electric_cables",
+    "kind": "model"
+  },
+  {
+    "name": "Potted Plant 02",
+    "author": "Rico Cilliers",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/potted_plant_02",
+    "kind": "model"
+  },
+  {
+    "name": "Island Tree 01",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/island_tree_01",
+    "kind": "model"
+  },
+  {
+    "name": "Beige Wall 001",
+    "author": "Dimitrios Savva, Rico Cilliers",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/beige_wall_001",
+    "kind": "texture"
+  },
+  {
+    "name": "White Plaster 02",
+    "author": "Rob Tuytel",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/white_plaster_02",
+    "kind": "texture"
+  },
+  {
+    "name": "Painted Plaster Wall",
+    "author": "Amal Kumar",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/painted_plaster_wall",
+    "kind": "texture"
+  },
+  {
+    "name": "Floor Tiles 06",
+    "author": "Rob Tuytel",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/floor_tiles_06",
+    "kind": "texture"
+  },
+  {
+    "name": "Granite Tile",
+    "author": "Charlotte Baglioni",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/granite_tile",
+    "kind": "texture"
+  },
+  {
+    "name": "Interlocking Concrete Pavers",
+    "author": "Amal Kumar",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/interlocking_concrete_pavers",
+    "kind": "texture"
+  },
+  {
+    "name": "Asphalt 02",
+    "author": "Rob Tuytel",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "kind": "texture"
+  },
+  {
+    "name": "Wood Table 001",
+    "author": "Dimitrios Savva, Rico Cilliers",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/wood_table_001",
+    "kind": "texture"
+  },
+  {
+    "name": "Painted Metal Shutter",
+    "author": "Dario Barresi, Rico Cilliers, Charlotte Baglioni",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/painted_metal_shutter",
+    "kind": "texture"
+  },
+  {
+    "name": "Signal Hill Sunrise",
+    "author": "Greg Zaal, Rico Cilliers",
+    "licence": "CC0",
+    "source": "Poly Haven",
+    "url": "https://polyhaven.com/a/signal_hill_sunrise",
+    "kind": "sky"
+  },
+  {
+    "name": "Kia Carens",
+    "author": "geyges",
+    "licence": "Free Standard",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/kia-carens-9e7ded9b8dcc48b095eb9721be4cca87",
+    "kind": "model"
+  },
+  {
+    "name": "IMPRIMANTE",
+    "author": "nando59",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/imprimante-6722b414a72b4aa4a275135bd7f3a3cd",
+    "kind": "model"
+  },
+  {
+    "name": "Office chair",
+    "author": "AK STUDIO",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/office-chair-af2f07d06f6349158c1d24d87f5ceb95",
+    "kind": "model"
+  },
+  {
+    "name": "Monitor",
+    "author": "Microsoft",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/monitor-d80755755dba4169a9605f591296f53e",
+    "kind": "model"
+  },
+  {
+    "name": "HP Laser Jet Pro Printer",
+    "author": "Pradeep.Kumar2",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/hp-laser-jet-pro-printer-efa71da7b59b420a92303296f4e12a97",
+    "kind": "model"
+  },
+  {
+    "name": "3D Laminator Machine",
+    "author": "offshoreclipping",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/3d-laminator-machine-d9b327794c2a4f6c939ed15d6fedf7f3",
+    "kind": "model"
+  },
+  {
+    "name": "POS terminal",
+    "author": "Vladyslav.Yarovyi",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/pos-terminal-91c277a25bc34c5bbd080cd1e74161cb",
+    "kind": "model"
+  },
+  {
+    "name": "Suprema Fingerprint scanner",
+    "author": "Brag Innovations",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/suprema-fingerprint-scanner-ba44040319894898814801ed8b6814b3",
+    "kind": "model"
+  },
+  {
+    "name": "Keyboard and Mouse",
+    "author": "Helindu",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/keyboard-and-mouse-e6892be833b347afa7a5248e01c829d6",
+    "kind": "model"
+  },
+  {
+    "name": "Laptop",
+    "author": "Aullwen",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/laptop-7d870e900889481395b4a575b9fa8c3e",
+    "kind": "model"
+  },
+  {
+    "name": "Ipad 7",
+    "author": "atom",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/ipad-7-ec2b3966d0384f87bfdff55799778bf0",
+    "kind": "model"
+  },
+  {
+    "name": "Indian Man In Kurta",
+    "author": "Nodeaxis Interactive",
+    "licence": "Free Standard",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/indian-man-in-kurta-a7fcb7ce36984b1b860ac7e476033bb1",
+    "kind": "model"
+  },
+  {
+    "name": "Sony MDR-7506 Headphones",
+    "author": "AndreiVNK",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/sony-mdr-7506-headphones-05735b74d3524f00b648231138122a28",
+    "kind": "model"
+  },
+  {
+    "name": "Coconut Palm",
+    "author": "evolveduk",
+    "licence": "CC Attribution",
+    "source": "Sketchfab",
+    "url": "https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3",
+    "kind": "model"
+  }
+]
