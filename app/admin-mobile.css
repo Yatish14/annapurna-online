@@ -669,3 +669,150 @@
   .ap-seg svg { display: none; }
   .ap-seg span { font-size: .72rem; }
 }
+
+
+/* ---------- Assist's cards on a narrow screen (components/assistant/Cards.tsx) ----------
+   Phones, and the side panel on a desktop (.is-panel, as narrow as a phone): the same rules twice, since a media query
+   and a class can't share one rule. Bookings become three short lines each instead of a tall two-column block. */
+@media (max-width: 560px) {
+  /* The card: a little tighter, a light shadow (a big one greys the narrow edges) */
+  .as-card { padding: 12px 14px; border-radius: 16px; box-shadow: 0 1px 3px rgba(16,26,51,.07); }
+  /* Its title and link: the title wraps if it must, the link never breaks ("Open in Bookings →") */
+  .as-card .as-card-head { flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; }
+  .as-card .as-card-head > strong { flex: 1 1 11rem; min-width: 0; font-size: .9rem; line-height: 1.3; }
+  .as-card .as-card-head > .ap-link { flex: none; white-space: nowrap; font-size: .8rem; }
+
+  /* Bookings: three short lines each. VB-0023 … ₹14,000 / Usha Rani … 28–30 Nov / Kia Carens · Ramesh Naidu */
+  .as-bookings .xp-tablewrap { overflow: visible; margin: 0; padding: 0; border: 0; }
+  .as-bookings .as-bktable thead { display: none; }
+  .as-bookings .as-bktable, .as-bookings .as-bktable tbody { display: block; width: 100%; }
+  .as-bookings .as-bktable tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "no bal" "cust dates" "veh veh";
+    gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line);
+  }
+  .as-bookings .as-bktable.is-numbered tr { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "row no bal" "cust cust dates" "veh veh veh"; }
+  .as-bookings .as-bktable tbody tr:first-child { border-top: 0; padding-top: 0; }
+  .as-bookings .as-bktable tbody tr:last-child { padding-bottom: 0; }
+  /* Pressable rows: the hover colour reaches a little past the text, rounded */
+  .as-bookings .as-bktable tbody tr { margin: 0 -8px; padding-inline: 8px; border-radius: 10px; }
+  .as-bookings .as-bktable tbody tr:first-child, .as-bookings .as-bktable tbody tr:last-child { padding-block: 9px; }
+  .as-bookings .as-bktable tbody tr:hover + tr, .as-bookings .as-bktable tbody tr:active + tr { border-top-color: transparent; }
+  .as-bookings .as-bktable th, .as-bookings .as-bktable td {
+    display: block; grid-column: auto; margin: 0; padding: 0; border: 0; text-align: left; white-space: normal; font-size: .84rem; font-weight: 600;
+  }
+  .as-bookings .as-bktable td::before { content: none; }
+  .as-bookings .as-bktable .as-bk-row {
+    grid-area: row; align-self: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 7px; background: var(--ivory);
+    text-align: center; font-size: .72rem; font-weight: 800; line-height: 22px; color: var(--ink-soft);
+  }
+  .as-bookings .as-bktable .as-bk-no { grid-area: no; font-size: .9rem; font-weight: 800; }
+  .as-bookings .as-bktable .as-bk-bal { grid-area: bal; text-align: right; font-weight: 800; white-space: nowrap; }
+  .as-bookings .as-bktable .as-bk-cust { grid-area: cust; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .as-bookings .as-bktable .as-bk-dates { grid-area: dates; text-align: right; white-space: nowrap; color: var(--ink-soft); }
+  .as-bookings .as-bktable .as-bk-veh { grid-area: veh; font-size: .78rem; font-weight: 500; color: var(--ink-soft); }
+
+  /* Numbers (a report, a month): two to a row, smaller; words (a route, a name) take the whole row */
+  .as-statcard .as-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .as-statcard .as-stats .xp-sumtile { padding: 9px 11px; border-radius: 12px; }
+  .as-statcard .as-stats .xp-sumtile span { font-size: .62rem; }
+  .as-statcard .as-stats .xp-sumtile strong { font-size: 1.05rem; }
+  .as-statcard .as-stats .xp-sumtile.is-words { grid-column: 1 / -1; }
+  .as-statcard .as-stats .xp-sumtile.is-words strong { font-size: .9rem; }
+
+  /* Drafts: the details two to a row; Confirm across the card, Open in form and Cancel side by side under it */
+  .as-draft .as-card-head { flex-wrap: nowrap; align-items: center; }
+  .as-draft .as-draft-title { min-width: 0; gap: 8px; }
+  .as-draft .as-draft-title strong { font-size: .9rem; line-height: 1.3; }
+  .as-draft .as-draft-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 9px; }
+  .as-draft .as-draft-fields { grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 2px 0 12px; padding-top: 10px; }
+  .as-draft .as-draft-fields dt { font-size: .6rem; }
+  .as-draft .as-draft-fields dd { font-size: .86rem; }
+  .as-draft .as-draft-actions { gap: 8px; }
+  .as-draft .as-draft-actions .ap-btn { flex: 1 1 0; justify-content: center; min-height: 40px; padding-inline: 10px; font-size: .84rem; white-space: nowrap; }
+  .as-draft .as-draft-actions .ap-btn:first-child { flex-basis: 100%; }
+  .as-draft .as-draft-saved { grid-template-columns: auto minmax(0, 1fr); align-items: start; padding: 10px 12px; }
+  .as-draft .as-draft-saved > svg { margin-top: 2px; }
+  .as-draft .as-draft-open { grid-column: 2; justify-self: start; }
+
+  /* A PDF: its icon and name on top, View and Download side by side under them */
+  .as-file { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; }
+  .as-file .as-file-icon { width: 38px; height: 42px; }
+  .as-file .as-file-main strong { font-size: .86rem; }
+  .as-file .as-file-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .as-file .as-file-actions > :only-child { grid-column: 1 / -1; }
+  .as-file .as-file-actions > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; margin: 0; }
+  .as-file .as-file-actions .ap-link { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .84rem; font-weight: 700; }
+
+  /* Which help guides: smaller chips */
+  .as-sources { font-size: .72rem; gap: 5px; }
+}
+/* The card: a little tighter, a light shadow (a big one greys the narrow edges) */
+.is-panel .as-card { padding: 12px 14px; border-radius: 16px; box-shadow: 0 1px 3px rgba(16,26,51,.07); }
+/* Its title and link: the title wraps if it must, the link never breaks ("Open in Bookings →") */
+.is-panel .as-card .as-card-head { flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; }
+.is-panel .as-card .as-card-head > strong { flex: 1 1 11rem; min-width: 0; font-size: .9rem; line-height: 1.3; }
+.is-panel .as-card .as-card-head > .ap-link { flex: none; white-space: nowrap; font-size: .8rem; }
+
+/* Bookings: three short lines each. VB-0023 … ₹14,000 / Usha Rani … 28–30 Nov / Kia Carens · Ramesh Naidu */
+.is-panel .as-bookings .xp-tablewrap { overflow: visible; margin: 0; padding: 0; border: 0; }
+.is-panel .as-bookings .as-bktable thead { display: none; }
+.is-panel .as-bookings .as-bktable, .is-panel .as-bookings .as-bktable tbody { display: block; width: 100%; }
+.is-panel .as-bookings .as-bktable tr {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "no bal" "cust dates" "veh veh";
+  gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line);
+}
+.is-panel .as-bookings .as-bktable.is-numbered tr { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "row no bal" "cust cust dates" "veh veh veh"; }
+.is-panel .as-bookings .as-bktable tbody tr:first-child { border-top: 0; padding-top: 0; }
+.is-panel .as-bookings .as-bktable tbody tr:last-child { padding-bottom: 0; }
+/* Pressable rows: the hover colour reaches a little past the text, rounded */
+.is-panel .as-bookings .as-bktable tbody tr { margin: 0 -8px; padding-inline: 8px; border-radius: 10px; }
+.is-panel .as-bookings .as-bktable tbody tr:first-child, .is-panel .as-bookings .as-bktable tbody tr:last-child { padding-block: 9px; }
+.is-panel .as-bookings .as-bktable tbody tr:hover + tr, .is-panel .as-bookings .as-bktable tbody tr:active + tr { border-top-color: transparent; }
+.is-panel .as-bookings .as-bktable th, .is-panel .as-bookings .as-bktable td {
+  display: block; grid-column: auto; margin: 0; padding: 0; border: 0; text-align: left; white-space: normal; font-size: .84rem; font-weight: 600;
+}
+.is-panel .as-bookings .as-bktable td::before { content: none; }
+.is-panel .as-bookings .as-bktable .as-bk-row {
+  grid-area: row; align-self: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 7px; background: var(--ivory);
+  text-align: center; font-size: .72rem; font-weight: 800; line-height: 22px; color: var(--ink-soft);
+}
+.is-panel .as-bookings .as-bktable .as-bk-no { grid-area: no; font-size: .9rem; font-weight: 800; }
+.is-panel .as-bookings .as-bktable .as-bk-bal { grid-area: bal; text-align: right; font-weight: 800; white-space: nowrap; }
+.is-panel .as-bookings .as-bktable .as-bk-cust { grid-area: cust; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-panel .as-bookings .as-bktable .as-bk-dates { grid-area: dates; text-align: right; white-space: nowrap; color: var(--ink-soft); }
+.is-panel .as-bookings .as-bktable .as-bk-veh { grid-area: veh; font-size: .78rem; font-weight: 500; color: var(--ink-soft); }
+
+/* Numbers (a report, a month): two to a row, smaller; words (a route, a name) take the whole row */
+.is-panel .as-statcard .as-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+.is-panel .as-statcard .as-stats .xp-sumtile { padding: 9px 11px; border-radius: 12px; }
+.is-panel .as-statcard .as-stats .xp-sumtile span { font-size: .62rem; }
+.is-panel .as-statcard .as-stats .xp-sumtile strong { font-size: 1.05rem; }
+.is-panel .as-statcard .as-stats .xp-sumtile.is-words { grid-column: 1 / -1; }
+.is-panel .as-statcard .as-stats .xp-sumtile.is-words strong { font-size: .9rem; }
+
+/* Drafts: the details two to a row; Confirm across the card, Open in form and Cancel side by side under it */
+.is-panel .as-draft .as-card-head { flex-wrap: nowrap; align-items: center; }
+.is-panel .as-draft .as-draft-title { min-width: 0; gap: 8px; }
+.is-panel .as-draft .as-draft-title strong { font-size: .9rem; line-height: 1.3; }
+.is-panel .as-draft .as-draft-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 9px; }
+.is-panel .as-draft .as-draft-fields { grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 2px 0 12px; padding-top: 10px; }
+.is-panel .as-draft .as-draft-fields dt { font-size: .6rem; }
+.is-panel .as-draft .as-draft-fields dd { font-size: .86rem; }
+.is-panel .as-draft .as-draft-actions { gap: 8px; }
+.is-panel .as-draft .as-draft-actions .ap-btn { flex: 1 1 0; justify-content: center; min-height: 40px; padding-inline: 10px; font-size: .84rem; white-space: nowrap; }
+.is-panel .as-draft .as-draft-actions .ap-btn:first-child { flex-basis: 100%; }
+.is-panel .as-draft .as-draft-saved { grid-template-columns: auto minmax(0, 1fr); align-items: start; padding: 10px 12px; }
+.is-panel .as-draft .as-draft-saved > svg { margin-top: 2px; }
+.is-panel .as-draft .as-draft-open { grid-column: 2; justify-self: start; }
+
+/* A PDF: its icon and name on top, View and Download side by side under them */
+.is-panel .as-file { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; }
+.is-panel .as-file .as-file-icon { width: 38px; height: 42px; }
+.is-panel .as-file .as-file-main strong { font-size: .86rem; }
+.is-panel .as-file .as-file-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.is-panel .as-file .as-file-actions > :only-child { grid-column: 1 / -1; }
+.is-panel .as-file .as-file-actions > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; margin: 0; }
+.is-panel .as-file .as-file-actions .ap-link { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: .84rem; font-weight: 700; }
+
+/* Which help guides: smaller chips */
+.is-panel .as-sources { font-size: .72rem; gap: 5px; }

@@ -30,7 +30,7 @@ function BookingsCard({ card }: { card: CardOf<"bookings"> }) {
   // Privacy-first mode numbers the rows (9.4): the model knows them by these numbers
   const numbered = card.rows.some((r) => r.row);
   return (
-    <section className="as-card">
+    <section className="as-card as-bookings">
       <header className="as-card-head">
         <strong>{card.title}</strong>
         {card.link && (
@@ -40,7 +40,9 @@ function BookingsCard({ card }: { card: CardOf<"bookings"> }) {
         )}
       </header>
       <div className="xp-tablewrap">
-        <table className="xp-table">
+        {/* The cells' classes place them on phones and in the side panel: number and balance, then customer and
+            dates, then vehicle · driver (admin.css, "Assist cards on a narrow screen") */}
+        <table className={`xp-table as-bktable${numbered ? " is-numbered" : ""}`}>
           <thead>
             <tr>
               {numbered && <th>#</th>}
@@ -53,17 +55,20 @@ function BookingsCard({ card }: { card: CardOf<"bookings"> }) {
           </thead>
           <tbody>
             {card.rows.map((r) => (
-              <tr key={r.no}>
-                {numbered && <td>{r.row}</td>}
-                <th>
-                  <Link href={`/admin/expenses/bookings/${r.no}`}>{r.no}</Link>
+              // The whole row opens the booking: its number's link stretches over the row (admin.css, .as-bk-link)
+              <tr key={r.no} className="as-bk-item">
+                {numbered && <td className="as-bk-row">{r.row}</td>}
+                <th className="as-bk-no">
+                  <Link href={`/admin/expenses/bookings/${r.no}`} className="as-bk-link" aria-label={`Open ${r.no}, ${r.customer}`}>
+                    {r.no}
+                  </Link>
                 </th>
-                <td className="is-text">{r.customer}</td>
-                <td className="is-text">
+                <td className="is-text as-bk-cust">{r.customer}</td>
+                <td className="is-text as-bk-veh">
                   {r.vehicle} · {r.driver}
                 </td>
-                <td className="is-text">{r.dates}</td>
-                <td className={r.balance > 0 ? "is-neg" : "is-pos"}>{r.balance > 0 ? formatRupees(r.balance) : "Paid"}</td>
+                <td className="is-text as-bk-dates">{r.dates}</td>
+                <td className={`as-bk-bal ${r.balance > 0 ? "is-neg" : "is-pos"}`}>{r.balance > 0 ? formatRupees(r.balance) : "Paid"}</td>
               </tr>
             ))}
           </tbody>
@@ -78,7 +83,7 @@ const isWords = (value: string) => value.length > 9 && !/^[−-]?₹/.test(value
 
 function StatsCard({ card }: { card: CardOf<"stats"> }) {
   return (
-    <section className="as-card">
+    <section className="as-card as-statcard">
       <header className="as-card-head">
         <strong>{card.title}</strong>
       </header>
@@ -188,15 +193,14 @@ function DraftCard({ card, onConfirm, onCancel }: { card: CardOf<"draft"> } & Dr
         </div>
       )}
       {card.status === "confirmed" && (
-        <p className="ap-note ap-note-ok as-draft-done">
-          <Icon name="check" size={16} /> {card.result}
+        // The tick, what was saved, and the booking's link: on the right on a wide card, under the words on a narrow one
+        <p className="ap-note ap-note-ok as-draft-done as-draft-saved">
+          <Icon name="check" size={16} />
+          <span className="as-draft-result">{card.result}</span>
           {card.resultHref && (
-            <>
-              {" "}
-              <Link href={card.resultHref} className="ap-link">
-                Open the booking
-              </Link>
-            </>
+            <Link href={card.resultHref} className="ap-link as-draft-open">
+              Open the booking <Icon name="arrow" size={13} />
+            </Link>
           )}
         </p>
       )}
@@ -213,18 +217,28 @@ function FileCard({ card }: { card: CardOf<"file"> }) {
         <Icon name="file" size={20} />
         <small>PDF</small>
       </span>
+      {/* With a page (a report's), the icon, name and details open it, like View */}
       <div className="as-file-main">
-        <strong>{card.name}</strong>
+        {card.view ? (
+          <Link href={card.view} className="as-file-link">
+            <strong>{card.name}</strong>
+          </Link>
+        ) : (
+          <strong>{card.name}</strong>
+        )}
         <span>{card.detail}</span>
       </div>
-      {card.view && (
-        <Link href={card.view} className="ap-link">
-          View <Icon name="arrow" size={14} />
-        </Link>
-      )}
-      <a href={card.href} className="ap-btn ap-btn-ghost ap-btn-sm" download>
-        <Icon name="download" size={15} /> Download
-      </a>
+      {/* On a narrow screen the two buttons share a row under the name (admin.css) */}
+      <div className="as-file-actions">
+        {card.view && (
+          <Link href={card.view} className="ap-link">
+            View <Icon name="arrow" size={14} />
+          </Link>
+        )}
+        <a href={card.href} className="ap-btn ap-btn-ghost ap-btn-sm" download>
+          <Icon name="download" size={15} /> Download
+        </a>
+      </div>
     </section>
   );
 }

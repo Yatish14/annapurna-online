@@ -35,22 +35,45 @@ const DEBOUNCE_MS = 200;
 const SKELETONS = 3;
 
 /**
+ * The cards loaded further down each list, kept while the app is open: open a booking from far down the list, come
+ * back, and they're all still there, so the screen can scroll back to where you were (ScrollMemory). Kept by the
+ * list's address and its first page's rows: if those changed (something was saved), the list starts again.
+ */
+type Kept = { first: string; extra: FeedItem[]; moreAfter: boolean | null; nextPage: number };
+const keptLists = new Map<string, Kept>();
+/** Which list this is: its address, page and size (only in the browser; on the server nothing is kept) */
+const listKey = (page: number, size: number) =>
+  typeof window === "undefined" ? null : `${window.location.pathname}${window.location.search}|${page}|${size}`;
+
+/**
  * A paged list (bookings, vehicles, drivers). On desktop and tablet it is just this page's cards (the page numbers
  * above move between pages). On phones it scrolls on and on: when the 3rd-last card comes on screen, the next batch
  * is fetched, with grey placeholder cards at the bottom meanwhile. Shown with a key of everything that picks the
  * list (tab, search, page, size), so changing any of them starts again from the top.
  */
 export default function InfiniteFeed({ items, page, size, total, load: fetchPage, skeleton, noun, className }: Props) {
+  const first = items.map((item) => item.id).join(",");
+  // Coming back to this list: what was loaded before, if its first page is still the same
+  const [key] = useState(() => listKey(page, size));
+  const [before] = useState(() => {
+    const k = key ? keptLists.get(key) : undefined;
+    return k && k.first === first ? k : null;
+  });
   const [phone, setPhone] = useState(false);
   /** Cards from the batches loaded after this page */
-  const [extra, setExtra] = useState<FeedItem[]>([]);
+  const [extra, setExtra] = useState<FeedItem[]>(before?.extra ?? []);
   /** Whether there's another batch, once one has loaded (before that, worked out from the page) */
-  const [moreAfter, setMoreAfter] = useState<boolean | null>(null);
+  const [moreAfter, setMoreAfter] = useState<boolean | null>(before?.moreAfter ?? null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
-  const nextPage = useRef(page + 1);
+  const nextPage = useRef(before?.nextPage ?? page + 1);
+
+  // Keep what's loaded, for coming back
+  useEffect(() => {
+    if (key && extra.length) keptLists.set(key, { first, extra, moreAfter, nextPage: nextPage.current });
+  }, [key, first, extra, moreAfter]);
   // The latest fetch, without making the watch below start over each time the parent renders
   const fetcher = useRef(fetchPage);
   useEffect(() => {

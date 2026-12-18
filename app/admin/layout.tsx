@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import Icon from "@/components/admin/Icon";
+import ScrollMemory from "@/components/admin/ScrollMemory";
 import Sidebar from "@/components/admin/Sidebar";
 import TabBar from "@/components/admin/TabBar";
 import ViewOnlyGuard from "@/components/admin/ViewOnlyGuard";
@@ -54,6 +56,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       askedToday={asked}
     >
       <ViewOnlyGuard />
+      {/* Each screen comes back at the place you left it (it reads the address, so it waits in its own Suspense) */}
+      <Suspense fallback={null}>
+        <ScrollMemory />
+      </Suspense>
       <div className="ap-shell">
         <Sidebar
           user={{

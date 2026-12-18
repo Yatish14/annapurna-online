@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Icon from "@/components/admin/Icon";
 import { DAILY_LIMIT } from "@/lib/assistant/limits";
 import { DEMO_SUGGESTIONS, suggestionsFor } from "@/lib/assistant/suggestions";
@@ -21,6 +21,12 @@ type Props = {
   /** Page only: a saved chat the server loaded, for its address /admin/assistant/<id> (5.3) */
   initialChat?: Chat;
 };
+
+/**
+ * Where each chat was scrolled to, and how many messages it had then, kept while the app is open: open a booking from
+ * a card, come back, and the chat is where you were (not at its last reply), unless new messages came since.
+ */
+const chatPlaces = new Map<string, { top: number; count: number }>();
 
 /** One view of the chats: the chat list, the open chat and the message box */
 export default function Assistant({ variant = "page", onClose, initialChat }: Props) {
@@ -72,11 +78,21 @@ export default function Assistant({ variant = "page", onClose, initialChat }: Pr
   // The panel sits on pages that have their own <h1>
   const Title = panel ? "h2" : "h1";
 
-  // A different chat (or coming back from the list) opens at its last message
-  useEffect(() => {
-    stick.current = true;
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [active.id, view]);
+  // A chat opens where you left it if nothing new came since (chatPlaces), otherwise at its last message. Before the
+  // first paint (layout effect), so it never shows at the top first.
+  const placeKey = `${variant}:${active.id}`;
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || waiting) return;
+    const place = chatPlaces.get(placeKey);
+    if (place && place.count === active.messages.length) {
+      el.scrollTop = place.top;
+      stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    } else {
+      stick.current = true;
+      el.scrollTo({ top: el.scrollHeight });
+    }
+  }, [placeKey, view, waiting]); // not the messages: new ones are followed by the effect below
 
   // Keep the newest text in view while it arrives
   useEffect(() => {
@@ -214,6 +230,7 @@ export default function Assistant({ variant = "page", onClose, initialChat }: Pr
             onScroll={(e) => {
               const el = e.currentTarget;
               stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              if (!waiting) chatPlaces.set(placeKey, { top: el.scrollTop, count: active.messages.length });
             }}
           >
             {waiting ? (

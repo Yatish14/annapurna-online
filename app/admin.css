@@ -1621,6 +1621,21 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .as-card-head > strong { font-size: .95rem; }
 .as-card .xp-table { font-size: .86rem; }
 .as-card .xp-table .is-text { text-align: left; }
+/* A booking row opens its booking wherever it's pressed: the number's link covers the row (a stretched link, so
+   there's one link per row for keyboards and screen readers) */
+.as-bktable .as-bk-item { position: relative; cursor: pointer; transition: background-color .15s; }
+.as-bktable .as-bk-link { color: inherit; text-decoration: none; }
+.as-bktable .as-bk-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.as-bktable .as-bk-link:focus-visible { outline: none; }
+.as-bktable .as-bk-item:hover, .as-bktable .as-bk-item:active { background: rgba(201,162,74,.08); }
+.as-bktable .as-bk-item:hover .as-bk-link { color: var(--gold-600); }
+.as-bktable .as-bk-item:has(.as-bk-link:focus-visible) { outline: 2px solid var(--gold-500); outline-offset: -2px; }
+/* A PDF with a page: the whole card opens it, like View (Download and View stay above that, on their own) */
+.as-file:has(.as-file-link) { position: relative; cursor: pointer; transition: border-color .15s; }
+.as-file:has(.as-file-link):hover { border-color: rgba(201,162,74,.55); }
+.as-file-link { color: inherit; text-decoration: none; }
+.as-file-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.as-file-actions { position: relative; z-index: 1; }
 .as-stats { margin: 0; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 .as-stats .xp-sumtile { box-shadow: none; }
 .as-stats .xp-sumtile.is-words strong { font-family: inherit; font-size: .95rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
@@ -1643,6 +1658,10 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .as-draft .ap-note { margin-bottom: 14px; }
 .as-draft-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .as-draft .as-draft-done { display: flex; align-items: center; gap: 6px; margin: 0; }
+.as-draft .as-draft-saved { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; }
+.as-draft .as-draft-saved > svg { flex-shrink: 0; }
+.as-draft-result { min-width: 0; overflow-wrap: anywhere; }
+.as-draft-open { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 700; }
 
 .as-file { display: flex; align-items: center; gap: 14px; }
 .as-file-icon {
@@ -1654,7 +1673,8 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
 .as-file-main strong { font-size: .92rem; overflow-wrap: anywhere; }
 .as-file-main span { font-size: .78rem; color: var(--ink-soft); }
 /* The View link (a report's page) sits before Download; "View →" never breaks over two lines */
-.as-file > .ap-link { white-space: nowrap; }
+.as-file-actions { flex-shrink: 0; display: flex; align-items: center; gap: 14px; }
+.as-file-actions .ap-link { white-space: nowrap; }
 .as-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .76rem; font-weight: 700; color: var(--ink-soft); }
 .as-sources .ap-chip { display: inline-flex; align-items: center; gap: 5px; }
 .as-sources .ap-chip svg { color: var(--gold-600); }
@@ -1795,10 +1815,6 @@ a.ap-pgbtn:hover { background: var(--surface); border-color: rgba(16,26,51,.18);
   .as-head .as-head-new { width: 38px; height: 38px; padding: 0; }
   .as-bubble { max-width: 88%; }
   .as-suggest { grid-template-columns: 1fr; }
-  .as-draft-fields { grid-template-columns: 1fr; }
-  .as-draft-actions .ap-btn { flex: 1; }
-  .as-file { flex-wrap: wrap; }
-  .as-file .ap-btn { width: 100%; }
   .as-welcome { padding-top: 3vh; }
 }
 /* "Ask Assist" on every admin page, and the chat it opens on the right (components/assistant/AssistPanel.tsx) */

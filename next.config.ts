@@ -7,6 +7,13 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // PGlite (local dev database) ships WASM files and must not be bundled; nor its pgvector extension (a .tar.gz it loads)
   serverExternalPackages: ["@electric-sql/pglite", "@electric-sql/pglite-pgvector"],
+  experimental: {
+    // A page you've opened stays in the browser's router cache for 5 minutes: going back to it (by a link, a tab or
+    // Back) shows it straight away, with its data, instead of loading it again behind a skeleton. Anything saved in
+    // the app empties this cache (every server action calls revalidatePath), so your own changes always show; the
+    // print orders page refreshes itself (AutoRefresh). Default: 0 (every visit loads again).
+    staleTimes: { dynamic: 300 },
+  },
   // The expense statement PDF reads its font files from assets/fonts at run time
   outputFileTracingIncludes: {
     "/admin/expenses/bookings/**": ["./assets/fonts/**/*"],
