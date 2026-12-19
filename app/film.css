@@ -198,60 +198,6 @@
   will-change: opacity, transform;
 }
 
-/* The finale's contact card, bottom right over the lodge */
-.film-contact {
-  position: absolute;
-  right: clamp(16px, 4vw, 48px);
-  bottom: clamp(100px, 13vh, 128px); /* above the WhatsApp button */
-  width: min(420px, calc(100% - 32px));
-  padding: 22px 24px;
-  border-radius: 18px;
-  background: rgba(6, 15, 38, 0.72);
-  border: 1px solid rgba(226, 189, 103, 0.45);
-  backdrop-filter: blur(10px);
-  will-change: opacity, transform;
-}
-.film-contact .film-telugu {
-  margin: 0;
-  font-size: 1rem;
-}
-.film-contact h2 {
-  margin: 0.25em 0 0;
-  font-family: "Fraunces", Georgia, serif;
-  font-weight: 600;
-  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
-}
-.film-where {
-  margin: 0.3em 0 0;
-  opacity: 0.85;
-}
-.film-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-.film-actions a {
-  flex: 1 1 auto;
-  padding: 12px 18px;
-  border-radius: 999px;
-  text-align: center;
-  font-weight: 700;
-  text-decoration: none;
-}
-.film-call {
-  background: #e2bd67;
-  color: #1b1405;
-}
-.film-wa {
-  background: #1fa855;
-  color: #fff;
-}
-.film-actions a:focus-visible {
-  outline: 3px solid #fbf8f1;
-  outline-offset: 3px;
-}
-
 /* "3D credits" (app/story/Credits.tsx) in the home page's footer, on its light background: a small line that
    opens into the list */
 .film-credits {

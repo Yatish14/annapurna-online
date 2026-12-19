@@ -21,7 +21,7 @@ Preview: the home page, **/**, with all seven chapters.
 | 04 | `services`    | done (first version, 18 Dec) | across the back of the room: staff desk, Mee Seva board, wall fan, back desk, copier |
 | 05 | `drive`       | built (18 Dec)               | outside: the Carens pulls out from the kerb, round to dad's window, then off down the road |
 | 06 | `cabin`       | built (18 Dec)               | inside, from behind the front seats: his hands on the wheel, two gear changes, the road |
-| 07 | `finale`      | built (18 Dec)               | evening: from our banner back across the road, dad by the Carens, the whole lodge; call / WhatsApp buttons |
+| 07 | `finale`      | built (18 Dec)               | evening: from our banner back across the road, dad by the Carens, the whole lodge |
 
 **The drive.** The car is a full copy of `public/story/car.glb`, so its parts can move. A second copy of dad sits at
 the wheel with no headphones, playing `Sit_Driving` (a 6-second loop made by `prepare_dad.py`). Only the drive shots
@@ -58,8 +58,8 @@ their PC, not in the repo). The shop is on its first floor.
   estimated from the picture.
 
 **The finale** is the same street in the evening: a low orange sun, a dusk sky, a lamp on the lodge's front. Dad
-stands by the parked Carens, in the model's own standing loop. The page brings up a card with **Call 99498 10683**
-and **WhatsApp**, the numbers on the home page.
+stands by the parked Carens, in the model's own standing loop. No card over it: the hero, just below the film,
+has the call button and the floating WhatsApp button is on screen throughout.
 
 ## Steps
 

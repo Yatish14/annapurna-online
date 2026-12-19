@@ -1858,12 +1858,12 @@ def set_car(start=None, frames=0):
 
 
 SHOTS = {
-    # Ch. 01: the road. From across the street, over the stalls' sheets: the whole of Annapurna Lodge (the white
-    # Carens at the kerb, autos going by); then down past the shops and up the stairs' side, over the railing onto
+    # Ch. 01: the road. From the far footpath: the whole of Annapurna Lodge, roof to kerb, with all of the white
+    # Carens in front of it (autos going by); then down past the shops and up the stairs' side, over the railing onto
     # the verandah: it ends exactly where the verandah shot begins
-    "road": dict(frames=144, lens=24, lens_path=[19, 22, 24], fstop=5.6, exposure=0.0,
-                 path=[(-3.0, -15.6, STREET_Z + 3.2), (-7.9, -7.2, 0.8), (-7.6, -1.2, 1.38)],
-                 look=[(-4.0, -2.4, 2.9), (0.5, -2.4, 2.6), (4.6, -1.05, 1.25)],
+    "road": dict(frames=144, lens=24, lens_path=[17, 21, 24], fstop=5.6, exposure=0.0, hide=["Tarp_"],
+                 path=[(-3.0, -18.6, STREET_Z + 4.0), (-7.9, -7.2, 0.8), (-7.6, -1.2, 1.38)],
+                 look=[(-4.0, -2.4, 2.7), (0.5, -2.4, 2.6), (4.6, -1.05, 1.25)],
                  focus=[(-4.0, -2.4, 3.0), (0.5, -2.4, 2.6), (4.6, -1.1, 1.3)]),
     # Ch. 02: walking along the verandah towards the shop: railing lace on the floor, the banner ahead,
     # ending on the open door
@@ -1873,13 +1873,15 @@ SHOTS = {
                      focus=[(4.6, -1.1, 1.3), (4.6, -1.0, 1.3), (3.35, 0.1, 1.1)]),
     # Ch. 05: inside, behind dad at his desk: from the doorway side of the room to over his shoulder, the
     # dashboard on his screen, the verandah and the road beyond the window
-    "desk": dict(frames=120, lens=28, fstop=2.4, exposure=0.7,
-                 path=[(3.15, 3.75, 1.95), (2.15, 2.5, 1.56), (1.66, 1.78, 1.36)],
+    # (a wide lens, so the room shows around him, and it ends a step further back than over his shoulder)
+    "desk": dict(frames=120, lens=19, fstop=2.8, exposure=0.7,
+                 path=[(3.15, 3.75, 1.95), (2.2, 2.6, 1.6), (1.8, 2.05, 1.45)],
                  look=[(1.0, 0.45, 1.4), (1.2, 0.2, 1.05), (1.25, 0.42, 1.0)],
                  focus=[tuple(DAD_HEAD), tuple(DAD_HEAD), (DAD_X - 0.05, 0.44, 1.05)]),
     # Ch. 03: turning from dad's desk across the back of the room: the staff desk with the Mee Seva board, the
     # corner fan and the back desk, ending on the copier and the stools where people wait
-    "services": dict(frames=144, lens=26, fstop=2.8, exposure=0.9,
+    # (a wide lens: whole desks and corners of the room, not one machine at a time)
+    "services": dict(frames=144, lens=17, fstop=2.8, exposure=0.9,
                      path=[(2.25, 2.1, 1.55), (2.5, 2.75, 1.5), (1.95, 3.0, 1.45)],
                      look=[(4.45, 3.35, 1.4), (3.3, 5.0, 1.15), (0.6, 4.55, 0.95)],
                      focus=[(WALL_R, 3.15, 1.6), (2.65, 4.75, 1.0), (0.62, 4.4, 1.0)]),
@@ -1898,11 +1900,12 @@ SHOTS = {
                   look=[(0.6, -0.22, 0.9), (0.65, -0.12, 0.88), (8.0, -0.25, 1.15)],
                   focus=[(0.5, -0.1, 0.9), (0.5, -0.2, 0.95), (4.0, -0.3, 1.1)]),
     # Ch. 07: the finale, in the evening. Close on our banner on the railing, pulling back across the road and
-    # rising: dad standing by the parked Carens, then all of Annapurna Lodge with its shops lit. The page puts the
-    # call and WhatsApp buttons over its end.
-    "finale": dict(frames=144, lens=26, lens_path=[26, 24, 19], fstop=5.6, exposure=0.3, evening=True, dad="standing",
-                   path=[(2.0, -5.2, 0.75), (0.4, -10.0, -0.6), (-2.6, -16.0, STREET_Z + 3.0)],
-                   look=[(2.3, -2.25, 0.55), (0.3, -3.6, -1.7), (-3.4, -2.4, 2.5)],
+    # rising: dad standing by the whole of the parked Carens, then all of Annapurna Lodge, roof to kerb, with its
+    # shops lit and the car in front. The auto going right is left out: it would stop just in front of the Carens.
+    "finale": dict(frames=144, lens=26, lens_path=[26, 20, 17], fstop=5.6, exposure=0.3, evening=True, dad="standing",
+                   hide=["Auto_Going_Right", "Tarp_"],
+                   path=[(2.0, -5.2, 0.75), (0.0, -12.0, -1.0), (-2.6, -18.6, STREET_Z + 4.0)],
+                   look=[(2.3, -2.25, 0.55), (-0.8, -5.0, -2.2), (-3.4, -2.4, 2.7)],
                    focus=[(2.3, -2.25, 0.55), (DAD_STANDS.x, DAD_STANDS.y, STREET_Z + 1.2), (-3.6, -2.4, 2.0)]),
 }
 DRIVE_SHOTS = [name for name, shot in SHOTS.items() if "drive_from" in shot]
@@ -1995,8 +1998,12 @@ def use_shot(name):
     set_car(shot["drive_from"] if driving_shot else None, shot["frames"])
     place_driver("driving" if driving_shot else shot.get("dad"))
     set_light(shot.get("evening", False))
-    for n in ("Auto_Going_Right", "Bike_Going_Right"):
-        bpy.data.objects[n].hide_render = driving_shot
+    # A shot's "hide": names (or the start of names, e.g. "Tarp_" for every stall's tarp) it leaves out
+    hide = shot.get("hide", ())
+    for o in bpy.data.objects:
+        moving = o.name in ("Auto_Going_Right", "Bike_Going_Right")
+        if moving or o.name.startswith("Tarp_"):
+            o.hide_render = (moving and driving_shot) or any(o.name.startswith(h) for h in hide)
     return shot
 
 
