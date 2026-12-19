@@ -1,7 +1,8 @@
 # The shop as a film: plan and how to run it
 
 The film is the home page's first section: the hero and the rest of the landing page follow it, and a "Skip the
-film" link jumps straight to the hero. The 3D credits are in the home page's footer. The real-time 3D `/story`
+film" link jumps straight to the hero. Phones (under 768px wide) don't get the film: the page opens on the hero and
+none of the videos download. The 3D credits are in the home page's footer. The real-time 3D `/story`
 (docs/3d-story-plan.md) is retired and its page is kept commented out in `app/story/page.tsx`; `/story` and the film's
 old address `/story/film` both redirect to the home page. This is the second approach, like the reference site
 genzwebdeveloper.com: each chapter is rendered in Blender as a short video, and the page moves through the video as you
@@ -93,8 +94,8 @@ shots, and `--preview` to render them on the processor (Cycles) instead: rougher
 
 ## Later
 
-- **Phone versions.** Render each shot again in a tall frame (e.g. 720×1280) and pick by screen shape, instead of
-  cropping the wide one.
+- **Phone versions.** Phones get no film for now. To give them one: render each shot again in a tall frame (e.g.
+  720×1280), smaller files, and lift the phone rule in `app/film.css` and `components/FilmPlayer.tsx`.
 - **Sound toggle.** Shop ambience, typing, the road.
 - **Sharper final.** 1920×1080 and more samples once the chapters are settled.
 - **Closer to the lodge.** A few more photos (straight on, the stairs, the roof) would let the sizes and the stairs
