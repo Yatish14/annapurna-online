@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 /**
- * The film version of /story (docs/3d-story-film.md, F4): pre-rendered shots from Blender, scrubbed by the scroll.
+ * The film of the shop (docs/3d-story-film.md): pre-rendered shots from Blender, scrubbed by the scroll. It is the
+ * home page's first section (components/LandingMarkup.tsx); the hero and the rest of the page follow it.
  *
- * The page is a tall track with a full-screen stage that stays put while it scrolls. Each chapter owns a few
+ * The section is a tall track with a full-screen stage that stays put while it scrolls. Each chapter owns a few
  * screens of scrolling; how far you are through a chapter picks the moment of its video. The video never plays:
  * every animation frame its time is eased towards the scroll's moment, so the wheel's steps come out smooth.
- * Each video is downloaded whole first (a blob in memory), so jumping to any moment needs no network.
+ * Each video is downloaded whole first (a blob in memory), so jumping to any moment needs no network. They are
+ * downloaded one after another in chapter order, so the first chapter is ready soonest.
  *
  * Text over the film (the chapter's label and caption) is plain HTML, moved by the same loop through refs, so
  * scrolling never re-renders React.
@@ -122,31 +123,35 @@ export default function FilmPlayer() {
   const contact = useRef<HTMLDivElement>(null);
   const missing = useRef<boolean[]>(CHAPTERS.map(() => false));
 
-  // Download each video whole, then show its first frame
+  // Download each video whole, one after another in chapter order, then show its first frame. Until a chapter's
+  // video arrives its poster picture stands in.
   useEffect(() => {
     const urls: string[] = [];
     let cancelled = false;
-    CHAPTERS.forEach(async (c, i) => {
-      const video = videos.current[i];
-      if (!video) return;
-      const src = `/story/film/${c.id}.mp4`;
-      try {
-        const res = await fetch(src);
-        if (res.status === 404) {
-          missing.current[i] = true; // not rendered yet (npm run story:encode): the page says so
-          return;
+    (async () => {
+      for (const [i, c] of CHAPTERS.entries()) {
+        const video = videos.current[i];
+        if (cancelled) return;
+        if (!video) continue;
+        const src = `/story/film/${c.id}.mp4`;
+        try {
+          const res = await fetch(src);
+          if (res.status === 404) {
+            missing.current[i] = true; // not rendered yet (npm run story:encode): the film says so
+            continue;
+          }
+          if (!res.ok) throw new Error(String(res.status));
+          const url = URL.createObjectURL(await res.blob());
+          if (cancelled) return URL.revokeObjectURL(url);
+          urls.push(url);
+          video.src = url;
+        } catch {
+          video.src = src; // streamed instead: still works, seeks a little slower
         }
-        if (!res.ok) throw new Error(String(res.status));
-        const url = URL.createObjectURL(await res.blob());
-        if (cancelled) return URL.revokeObjectURL(url);
-        urls.push(url);
-        video.src = url;
-      } catch {
-        video.src = src; // streamed instead: still works, seeks a little slower
+        // Some phones only draw a video's frames once it has played: start and stop it straight away (muted)
+        video.play().then(() => video.pause(), () => {});
       }
-      // Some phones only draw a video's frames once it has played: start and stop it straight away (muted)
-      video.play().then(() => video.pause(), () => {});
-    });
+    })();
     return () => {
       cancelled = true;
       urls.forEach((u) => URL.revokeObjectURL(u));
@@ -235,7 +240,7 @@ export default function FilmPlayer() {
   }, []);
 
   return (
-    <>
+    <section className="film" aria-label="A short 3D film of Annapurna Graphics & Internet">
       <div ref={track} className="film-track" style={{ height: `${(TOTAL + 1) * 100}svh` }}>
         <div className="film-stage">
           {CHAPTERS.map((c, i) => (
@@ -257,9 +262,10 @@ export default function FilmPlayer() {
             This chapter is still being rendered.
           </p>
 
+          {/* An h2: the page's h1 is the hero's, under the film */}
           <div ref={intro} className="film-intro">
             <p className="film-eyebrow">A short film</p>
-            <h1>Annapurna Graphics &amp; Internet</h1>
+            <h2>Annapurna Graphics &amp; Internet</h2>
             <p className="film-telugu" lang="te">
               అన్నపూర్ణ గ్రాఫిక్స్ &amp; ఇంటర్నెట్
             </p>
@@ -299,6 +305,10 @@ export default function FilmPlayer() {
           <div ref={hint} className="film-hint" aria-hidden>
             Scroll
           </div>
+          {/* Straight past the film to the hero (#home in components/LandingMarkup.tsx), there the whole way through */}
+          <a className="film-skip" href="#home">
+            Skip the film ↓
+          </a>
 
           <div ref={contact} className="film-contact" style={{ opacity: 0, visibility: "hidden" }}>
             <p className="film-telugu" lang="te">
@@ -317,14 +327,6 @@ export default function FilmPlayer() {
           </div>
         </div>
       </div>
-
-      <section className="film-end">
-        <p className="film-eyebrow">Annapurna Online Services</p>
-        <h2>Everything the shop does, online too.</h2>
-        <Link href="/" className="film-more">
-          See all our services →
-        </Link>
-      </section>
-    </>
+    </section>
   );
 }

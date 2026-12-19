@@ -1,13 +1,14 @@
-# /story as a film: plan and how to run it
+# The shop as a film: plan and how to run it
 
-The real-time 3D `/story` (docs/3d-story-plan.md) is retired: `/story` now redirects here, and its page is kept
-commented out in `app/story/page.tsx`. The website's "Step inside in 3D" button links straight to the film, which also
-carries the 3D credits at its end. This is the second approach, like the reference site
+The film is the home page's first section: the hero and the rest of the landing page follow it, and a "Skip the
+film" link jumps straight to the hero. The 3D credits are in the home page's footer. The real-time 3D `/story`
+(docs/3d-story-plan.md) is retired and its page is kept commented out in `app/story/page.tsx`; `/story` and the film's
+old address `/story/film` both redirect to the home page. This is the second approach, like the reference site
 genzwebdeveloper.com: each chapter is rendered in Blender as a short video, and the page moves through the video as you
 scroll. A pre-rendered film can use much heavier light, shadows and detail than a phone can draw live, and it plays the
 same on every device.
 
-Preview page: **/story/film**, with all seven chapters.
+Preview: the home page, **/**, with all seven chapters.
 
 ## Chapters
 
@@ -81,11 +82,14 @@ shots, and `--preview` to render them on the processor (Cycles) instead: rougher
 - Run one render at a time, check stills included. Two at once run out of graphics memory, and one of them crashes
   (EXCEPTION_ACCESS_VIOLATION). If a shot stops part-way, carry on from the next frame with `--frames 39-144`.
 
-**F4. The page.** `app/story/film/FilmPlayer.tsx`:
+**F4. The page.** `components/FilmPlayer.tsx`, placed first in `components/LandingMarkup.tsx`, styles in
+`app/film.css`:
 - **Scroll to time.** A tall track with a fixed full-screen stage; each chapter owns 3 screens of scrolling.
 - **Smoothing.** The video never plays: every animation frame its time is eased towards the scroll's moment.
-- **Download first.** Each video is downloaded whole before use, so seeking is instant.
-- **Text.** The chapter label (number, title, screenplay scene heading) and caption are HTML over the video.
+- **Download first.** Each video is downloaded whole before use, one after another in chapter order, so the first
+  chapter is ready soonest and seeking is instant.
+- **Text.** The chapter label (number, title, screenplay scene heading) and caption are HTML over the video. It keeps
+  clear of the landing's fixed nav (top) and WhatsApp button (bottom right).
 
 ## Later
 
@@ -94,6 +98,6 @@ shots, and `--preview` to render them on the processor (Cycles) instead: rougher
 - **Sound toggle.** Shop ambience, typing, the road.
 - **Sharper final.** 1920×1080 and more samples once the chapters are settled.
 - **Closer to the lodge.** A few more photos (straight on, the stairs, the roof) would let the sizes and the stairs
-  match exactly. The verandah and desk shots are rendered again after the lodge (18 Dec), so the banners on the railing show from
-  inside too.
+  match exactly. The verandah and desk videos were made before the lodge (18 Dec) and were not rendered again: run
+  `--shot verandah` and `--shot desk` (about 2 hours together) so the railing banners and pink cladding match.
 - **The real dad.** He goes through `prepare_dad.py` (docs/3d-story-real-dad.md), and the film is rendered again.

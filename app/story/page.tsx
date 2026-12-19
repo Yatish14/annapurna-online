@@ -1,10 +1,11 @@
 import { permanentRedirect } from "next/navigation";
 
-// /story now goes to the film version (/story/film, docs/3d-story-film.md), which replaced this real-time one.
-// The real-time 3D page is kept below, commented out, with its parts (StoryLoader.tsx, Credits.tsx, story.css and
-// components/story/) left in place: to bring it back, delete the redirect and uncomment the page.
+// /story now goes to the home page, whose first section is the film version (components/FilmPlayer.tsx,
+// docs/3d-story-film.md) that replaced this real-time one. The real-time 3D page is kept below, commented out, with
+// its parts (StoryLoader.tsx, story.css and components/story/) left in place: to bring it back, delete the redirect
+// and uncomment the page. Credits.tsx is in use: the home page's footer shows it.
 export default function StoryPage() {
-  permanentRedirect("/story/film");
+  permanentRedirect("/");
 }
 
 // import type { Metadata } from "next";
