@@ -7,6 +7,11 @@
   color: #fbf8f1;
   font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+/* Phones don't get the film: the page opens on the hero (the same width as PHONES in components/FilmPlayer.tsx,
+   which then downloads none of it) */
+@media (max-width: 767px) {
+  .film { display: none; }
+}
 
 /* The stage stays on screen while the tall track scrolls past it */
 .film-track {
@@ -192,12 +197,8 @@
   backdrop-filter: blur(8px);
   will-change: opacity, transform;
 }
-@media (max-width: 640px) {
-  /* On a phone the caption needs the bottom: the services go up under the chapter label */
-  .film-services { top: 196px; bottom: auto; right: auto; left: 16px; justify-items: start; }
-}
 
-/* The finale's contact card, bottom right over the lodge (the whole bottom on a phone) */
+/* The finale's contact card, bottom right over the lodge */
 .film-contact {
   position: absolute;
   right: clamp(16px, 4vw, 48px);
@@ -249,17 +250,6 @@
 .film-actions a:focus-visible {
   outline: 3px solid #fbf8f1;
   outline-offset: 3px;
-}
-@media (max-width: 640px) {
-  .film-contact { left: 16px; right: 16px; width: auto; bottom: 92px; }
-}
-
-/* On a phone: the skip link goes just under the nav, the chapter label below it (its scene line is too long to
-   share a row), and the caption stops short of the WhatsApp button */
-@media (max-width: 640px) {
-  .film-skip { top: 88px; right: 16px; }
-  .film-chapter { top: 132px; left: 16px; }
-  .film-caption { max-width: calc(100% - 104px); }
 }
 
 /* "3D credits" (app/story/Credits.tsx) in the home page's footer, on its light background: a small line that

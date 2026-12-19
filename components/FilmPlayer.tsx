@@ -100,6 +100,9 @@ const CHAPTERS: Chapter[] = [
 const PHONE = "+919949810683";
 const PHONE_SHOWN = "99498 10683";
 
+// Phones don't get the film: app/film.css hides it below this width, and nothing of it is downloaded there
+const PHONES = "(max-width: 767px)";
+
 const TOTAL = CHAPTERS.reduce((sum, c) => sum + c.screens, 0);
 const FPS = 24;
 
@@ -124,11 +127,18 @@ export default function FilmPlayer() {
   const missing = useRef<boolean[]>(CHAPTERS.map(() => false));
 
   // Download each video whole, one after another in chapter order, then show its first frame. Until a chapter's
-  // video arrives its poster picture stands in.
+  // video arrives its poster picture stands in. On a phone none of it starts; if the window is later widened past
+  // a phone's width (a desktop browser made narrow, then wide again), it starts then.
   useEffect(() => {
     const urls: string[] = [];
     let cancelled = false;
-    (async () => {
+    const phones = window.matchMedia(PHONES);
+    const start = async () => {
+      phones.removeEventListener("change", onChange);
+      CHAPTERS.forEach((c, i) => {
+        const video = videos.current[i];
+        if (video) video.poster = `/story/film/${c.id}.jpg`;
+      });
       for (const [i, c] of CHAPTERS.entries()) {
         const video = videos.current[i];
         if (cancelled) return;
@@ -148,12 +158,18 @@ export default function FilmPlayer() {
         } catch {
           video.src = src; // streamed instead: still works, seeks a little slower
         }
-        // Some phones only draw a video's frames once it has played: start and stop it straight away (muted)
+        // Some tablets only draw a video's frames once it has played: start and stop it straight away (muted)
         video.play().then(() => video.pause(), () => {});
       }
-    })();
+    };
+    const onChange = () => {
+      if (!phones.matches) start();
+    };
+    if (phones.matches) phones.addEventListener("change", onChange);
+    else start();
     return () => {
       cancelled = true;
+      phones.removeEventListener("change", onChange);
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
   }, []);
@@ -169,7 +185,8 @@ export default function FilmPlayer() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const el = track.current;
-      if (el) {
+      if (el && el.offsetHeight > 0) {
+        // (0 tall on a phone, where the film is hidden: nothing to do)
         const scrollable = el.offsetHeight - window.innerHeight;
         const p = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / Math.max(1, scrollable))) * TOTAL;
 
@@ -250,7 +267,6 @@ export default function FilmPlayer() {
                 videos.current[i] = v;
               }}
               className={`film-video${i === 0 ? " is-on" : ""}`}
-              poster={`/story/film/${c.id}.jpg`}
               muted
               playsInline
               preload="auto"
