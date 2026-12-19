@@ -33,7 +33,7 @@ const CHAPTERS: Chapter[] = [
     number: "01",
     title: "The road",
     scene: "EXT. MAIN ROAD — MORNING",
-    caption: "Shops below, the white Carens at the kerb, and a board that points upstairs.",
+    caption: "Annapurna Lodge on the main road: shops below, the white Carens at the kerb.",
     screens: 3.5,
   },
   {
@@ -47,7 +47,7 @@ const CHAPTERS: Chapter[] = [
   {
     id: "desk",
     number: "03",
-    title: "Dad's desk",
+    title: "The owner's desk",
     scene: "INT. ANNAPURNA GRAPHICS & INTERNET — DAY",
     caption: "Headphones on, every order on one screen: printouts, applications, payments.",
     screens: 3,
@@ -73,7 +73,7 @@ const CHAPTERS: Chapter[] = [
     number: "05",
     title: "The drive",
     scene: "EXT. MAIN ROAD — LATER",
-    caption: "Down the stairs to the white Carens: it pulls out from the kerb, dad at the wheel.",
+    caption: "The white Carens pulls out from the kerb: Annapurna Tours & Travels, on the road.",
     screens: 3.5,
   },
   {
@@ -86,7 +86,7 @@ const CHAPTERS: Chapter[] = [
     screens: 3,
   },
   {
-    // ends on the whole of Annapurna Lodge; the call and WhatsApp buttons come up over its second half
+    // ends on the whole of Annapurna Lodge, with the Carens in front
     id: "finale",
     number: "07",
     title: "Come and see us",
@@ -95,10 +95,6 @@ const CHAPTERS: Chapter[] = [
     screens: 3.5,
   },
 ];
-
-// The same contact details as the home page (components/LandingMarkup.tsx)
-const PHONE = "+919949810683";
-const PHONE_SHOWN = "99498 10683";
 
 // Phones don't get the film: app/film.css hides it below this width, and nothing of it is downloaded there
 const PHONES = "(max-width: 767px)";
@@ -123,7 +119,6 @@ export default function FilmPlayer() {
   const hint = useRef<HTMLDivElement>(null);
   const chips = useRef<(HTMLLIElement | null)[][]>(CHAPTERS.map(() => []));
   const waiting = useRef<HTMLParagraphElement>(null);
-  const contact = useRef<HTMLDivElement>(null);
   const missing = useRef<boolean[]>(CHAPTERS.map(() => false));
 
   // Download each video whole, one after another in chapter order, then show its first frame. Until a chapter's
@@ -223,21 +218,12 @@ export default function FilmPlayer() {
           }
         }
 
-        // The caption fades in after the chapter starts and out before it ends (in the finale, as the contact card
-        // comes up); the title card only at the top
-        const reveal = index === CHAPTERS.length - 1 ? ramp(t, 0.45, 0.65) : 0;
+        // The caption fades in after the chapter starts and out before it ends; the title card only at the top
         if (caption.current) {
-          caption.current.style.opacity = String(ramp(t, 0.08, 0.22) * (1 - ramp(t, 0.82, 0.96)) * (1 - reveal));
+          caption.current.style.opacity = String(ramp(t, 0.08, 0.22) * (1 - ramp(t, 0.82, 0.96)));
         }
         if (intro.current) intro.current.style.opacity = String(1 - ramp(p, 0.05, 0.45));
         if (hint.current) hint.current.style.opacity = String(1 - ramp(p, 0.0, 0.15));
-
-        // The call and WhatsApp card, over the finale's second half (hidden, and out of the tab order, before then)
-        if (contact.current) {
-          contact.current.style.opacity = String(reveal);
-          contact.current.style.transform = `translateY(${(1 - reveal) * 18}px)`;
-          contact.current.style.visibility = reveal > 0.01 ? "visible" : "hidden";
-        }
 
         // The services, one after another through the chapter, all gone before it ends
         chips.current.forEach((list, c) =>
@@ -325,22 +311,6 @@ export default function FilmPlayer() {
           <a className="film-skip" href="#home">
             Skip the film ↓
           </a>
-
-          <div ref={contact} className="film-contact" style={{ opacity: 0, visibility: "hidden" }}>
-            <p className="film-telugu" lang="te">
-              మమ్మల్ని సంప్రదించండి
-            </p>
-            <h2>Annapurna Graphics &amp; Internet</h2>
-            <p className="film-where">First floor, Annapurna Lodge</p>
-            <div className="film-actions">
-              <a className="film-call" href={`tel:${PHONE}`}>
-                Call {PHONE_SHOWN}
-              </a>
-              <a className="film-wa" href={`https://wa.me/${PHONE.slice(1)}`} target="_blank" rel="noopener">
-                WhatsApp us
-              </a>
-            </div>
-          </div>
         </div>
       </div>
     </section>
