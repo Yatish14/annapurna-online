@@ -1,6 +1,8 @@
 // Landing page markup, converted from the original index.html.
 // Interactive behaviour (menu, scroll effects) lives in LandingEffects.tsx.
 import type React from "react";
+import Credits from "@/app/story/Credits";
+import FilmPlayer from "./FilmPlayer";
 
 export default function LandingMarkup() {
   return (
@@ -113,9 +115,14 @@ export default function LandingMarkup() {
       </div>
       
       <main id="top">
-      
+
+      {/* ============ FILM ============ */}
+      {/* The shop as a short 3D film, scrubbed by the scroll: the page's first section (styles: app/film.css).
+          Its "Skip the film" link jumps to the hero (#home). */}
+      <FilmPlayer />
+
       {/* ============ HERO ============ */}
-      <section className="hero">
+      <section className="hero" id="home">
         <svg className="mandala" aria-hidden="true"><use href="#mandala"/></svg>
         <div className="container hero-grid">
           <div>
@@ -125,19 +132,6 @@ export default function LandingMarkup() {
             <p className="hero-lead reveal" style={{ "--d": ".15s" } as React.CSSProperties}>From Aadhaar, PAN and certificates to bill payments, AEPS cash withdrawal and flight, train &amp; bus tickets — handled quickly, carefully and close to home.</p>
             <p className="hero-tag te-sans reveal" style={{ "--d": ".2s" } as React.CSSProperties}>మీ అవసరాలన్నింటికీ ఒకే చోట… వేగవంతమైన సేవలు… మీ సౌలభ్యం కోసం…</p>
             <div className="hero-actions reveal" style={{ "--d": ".25s" } as React.CSSProperties}>
-              {/* The 3D film of the shop and the car (/story/film): the hero's eye-catcher, a row of its own above
-                  the other buttons (styles: .btn-film in app/landing.css) */}
-              <a className="btn-film" href="/story/film">
-                <span className="btn-film-play" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>
-                </span>
-                <span className="btn-film-text">
-                  <small>New · A short 3D film</small>
-                  <b>Step inside in 3D</b>
-                  <span className="btn-film-te" lang="te">మా షాప్‌లోకి రండి</span>
-                </span>
-                <svg className="icon btn-film-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
-              </a>
               <a className="btn btn-gold" href="tel:+919949810683"><svg className="icon"><use href="#i-phone"/></svg>Call 99498 10683</a>
               <a className="btn btn-ghost" href="#services">Explore Services <svg className="icon"><use href="#i-arrow"/></svg></a>
             </div>
@@ -404,6 +398,11 @@ export default function LandingMarkup() {
           <div className="copy">
             <span>© <span id="yr">{new Date().getFullYear()}</span> Annapurna Online Services. All rights reserved.</span>
             <span>Explore · Travel · Experience · <a href="/login" className="admin-link">Admin login</a></span>
+          </div>
+          {/* Who made the downloaded models, textures and sky the film is built from (their licences ask to be
+              named): a line that opens into the list (styles: .film-credits in app/film.css) */}
+          <div className="film-credits">
+            <Credits />
           </div>
         </div>
       </footer>
