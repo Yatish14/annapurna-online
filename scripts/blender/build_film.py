@@ -7,7 +7,8 @@ Builds the upstairs of the shop for the film version of /story and renders its s
 
 Options: --only road (with --check: just these shots, comma-separated), --preview (with --check: render on the
 processor, safe while another shot renders; never run two EEVEE renders at once), --res 1600 (picture width; height is 9/16 of it), --samples 64 (EEVEE's samples per frame),
---frames 40-60 (only these frames of the shot).
+--frames 40-60 (only these frames of the shot), --desk-straight (dad's desk along the window as first built, seen
+from behind; by default it is turned a quarter so the desk shot sees his face).
 
 Rebuilt from the video of the real shop (18 Dec): the first-floor verandah with its light stone tiles, white
 ornate iron railing on a low wall, square pillars, wires and meter boxes; the shop front with its poster-covered
@@ -53,6 +54,8 @@ OUT = os.path.join(BUILD, "film")
 PUBLIC = os.path.join(ROOT, "public", "story")
 CHECK = "--check" in ARGS
 PREVIEW = "--preview" in ARGS  # with --check: render on the processor, so it can run beside a shot's render
+DESK_TURN = "--desk-straight" not in ARGS  # dad's desk turned a quarter anticlockwise, so the desk shot sees his face
+# (--desk-straight: the old layout, the desk along the window and dad seen from behind)
 SHOT = arg("--shot")
 RES = int(arg("--res", 1280))
 SAMPLES = int(arg("--samples", 48))
@@ -1105,6 +1108,21 @@ for o in dad_objs:
     if o.parent is None:
         o.parent = dad
 dad.location = (DAD_X, DAD_Y, 0.0)
+if DESK_TURN:
+    # Dad, his chair and everything on and of the desk, turned a quarter anticlockwise (seen from above) about where
+    # he sits, then moved 45 cm towards the left wall: he faces into the room (+x), the window on his right, so the
+    # desk shot can see his face
+    desk_turn = bpy.data.objects.new("Desk_Turn", None)
+    DESK.objects.link(desk_turn)
+    desk_turn.location = (DAD_X, DAD_Y, 0.0)
+    bpy.context.view_layer.update()
+    for o in list(DESK.objects):
+        if o.parent is None and o is not desk_turn:
+            o.parent = desk_turn
+            o.matrix_parent_inverse = desk_turn.matrix_world.inverted()
+    desk_turn.rotation_euler = (0, 0, math.radians(90))
+    desk_turn.location = (DAD_X - 0.45, DAD_Y, 0.0)
+    bpy.context.view_layer.update()
 typing = next(a for a in bpy.data.actions if "Sit_Typing" in a.name)
 ad = arm.animation_data or arm.animation_data_create()
 for t in list(ad.nla_tracks):
@@ -1124,6 +1142,17 @@ def bone_world(name):
 
 
 DAD_HEAD = bone_world("Head") + Vector((0, 0, 0.08))
+
+# The keyboard under his fingers: its keys centred below the middle of both hands' fingers as he types (the
+# keyboard was placed for the sample man, whose arms reached differently); the mouse stays on its right
+keyboard = bpy.data.objects.get("Keyboard")
+kb_body = next((o for o in parts(keyboard) if o.name.startswith("Keyboard Frame_Keyboard")), None) if keyboard else None
+if kb_body:
+    fingers = (bone_world("LeftHandMiddle2") + bone_world("RightHandMiddle2")) / 2
+    lo, hi = world_bounds([kb_body])
+    keyboard.matrix_world = Matrix.Translation((fingers.x - (lo.x + hi.x) / 2, fingers.y - (lo.y + hi.y) / 2, 0)) @ keyboard.matrix_world
+    bpy.context.view_layer.update()
+    print(f"KEYBOARD under his fingers at ({fingers.x:.3f}, {fingers.y:.3f})")
 hands = (bone_world("LeftHand") + bone_world("RightHand")) / 2
 print(f"DAD hands at y {hands.y:.3f} z {hands.z:.3f} (keyboard at y {KEYBOARD_Y:.3f}); head {tuple(round(c, 2) for c in DAD_HEAD)}")
 
@@ -1877,7 +1906,16 @@ SHOTS = {
     "desk": dict(frames=120, lens=19, fstop=2.8, exposure=0.7,
                  path=[(3.15, 3.75, 1.95), (2.2, 2.6, 1.6), (1.8, 2.05, 1.45)],
                  look=[(1.0, 0.45, 1.4), (1.2, 0.2, 1.05), (1.25, 0.42, 1.0)],
-                 focus=[tuple(DAD_HEAD), tuple(DAD_HEAD), (DAD_X - 0.05, 0.44, 1.05)]),
+                 focus=[tuple(DAD_HEAD), tuple(DAD_HEAD), (DAD_X - 0.05, 0.44, 1.05)])
+    if not DESK_TURN else
+    # (with the desk turned: from the doorway side of the room, coming round in front of him on his left, past the
+    # monitor, to his face: three-quarters on, typing, the window's light on his right; it ends high enough, and far
+    # enough round to his left, to look past the monitor's corner at his hands on the keys; it stays back and
+    # closes in with a longer lens, as a wide lens up close would swell his hands, the nearest thing to it)
+    dict(frames=120, lens=19, lens_path=[19, 25, 35], fstop=2.8, exposure=0.7,
+         path=[(3.3, 3.45, 1.9), (2.75, 3.05, 1.82), (2.25, 2.85, 1.78)],
+         look=[(1.1, 1.3, 1.05), (1.0, 1.25, 1.05), tuple(DAD_HEAD - Vector((0, 0, 0.2)))],
+         focus=[tuple(DAD_HEAD), tuple(DAD_HEAD), tuple(DAD_HEAD)]),
     # Ch. 03: turning from dad's desk across the back of the room: the staff desk with the Mee Seva board, the
     # corner fan and the back desk, ending on the copier and the stools where people wait
     # (a wide lens: whole desks and corners of the room, not one machine at a time)

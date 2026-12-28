@@ -33,6 +33,8 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ROOT = ARGS[0] if ARGS and not ARGS[0].startswith("--") else os.getcwd()
 # --model <file.glb>: a different man (the real dad, docs/3d-story-real-dad.md); otherwise the sample
 MODEL = ARGS[ARGS.index("--model") + 1] if "--model" in ARGS else None
+NO_PHONES = "--no-headphones" in ARGS  # leave the headphones off
+NO_PICS = "--no-pictures" in ARGS  # skip the check pictures (they use the graphics chip)
 SRC = os.path.join(ROOT, "assets", "3d", "source", "sketchfab")
 OUT = os.path.join(ROOT, "assets", "3d", "build", "dad")
 PUBLIC = os.path.join(ROOT, "public", "story")
@@ -159,7 +161,7 @@ SIT_DEPTH = 0.09  # from the hip joints down to the underside of the thighs
 KEYS = 0.79  # where the wrists hover, just above the keys
 
 
-def sit(thigh, fore):
+def sit(thigh, fore, inward=18):
     """The whole seated pose. `thigh`: how far the thighs swing forward (-90 is level; a high chair needs them
     sloping down to the knees); `fore`: how far the forearms bend up (sets the hands' height)."""
     for pb in arm.pose.bones:
@@ -182,7 +184,7 @@ def sit(thigh, fore):
         turn(f"{side}Arm", X, -58)
         turn(f"{side}Arm", Y, -left * 8)  # elbows a little out from the body
         turn(f"{side}ForeArm", X, fore)
-        turn(f"{side}ForeArm", Z, -left * 18)
+        turn(f"{side}ForeArm", Z, -left * inward)  # forearms angled in towards the middle of the keyboard
         # Palms down: the roll shared along the forearm and wrist, as a real arm does it
         twist(f"{side}ForeArm", left * 40)
         twist(f"{side}Hand", left * 35)
@@ -199,9 +201,42 @@ def hands_at():
 
 # The thigh slope that just lets the feet reach the floor from the cushion...
 thigh = min(range(-90, -54, 2), key=lambda a: (sit(a, -40), abs(bounds(meshes)[0].z))[1])
-# ...and the forearm bend that puts the wrists at the keys
-fore = min(range(-20, -80, -2), key=lambda a: (sit(thigh, a), abs(hands_at().z - KEYS))[1])
-sit(thigh, fore)
+KEY_TOPS = 0.785  # the tops of the keys: the desk (0.76) plus the keyboard
+
+
+def fingers_low():
+    """The lowest point of his hands beyond the wrists (the curled fingertips), as the mesh bends now."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    low = 9.0
+    for o in meshes:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        ev.to_mesh_clear()
+        co = co.reshape(-1, 3) @ np.array(o.matrix_world.to_3x3()).T + np.array(o.matrix_world.to_translation())
+        for side in ("Left", "Right"):
+            wrist, elbow = np.array(world_point(f"{side}Hand")), np.array(world_point(f"{side}ForeArm"))
+            out = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+            rel = co - wrist
+            hand = co[(rel @ out > 0) & (np.linalg.norm(rel, axis=1) < 0.22)]
+            if len(hand):
+                low = min(low, float(hand[:, 2].min()))
+    return low
+
+
+# ...and the forearm bend that puts the wrists at the keys. For a man of his own (--model) the fingers decide
+# instead: their lowest point just on the keys, never down into the desk (Tripo's hands hang lower than the
+# sample's below the wrist)
+if MODEL:
+    # forearms angled in until the hands are a typing width apart (Tripo's shoulders are broad), then the height
+    inward = min(range(18, 46, 2), key=lambda a: (sit(thigh, -40, a), abs((world_point("LeftHandMiddle2") - world_point("RightHandMiddle2")).length - 0.22))[1])
+    fore = min(range(-20, -80, -2), key=lambda a: (sit(thigh, a, inward), abs(fingers_low() - KEY_TOPS))[1])
+else:
+    inward = 18
+    fore = min(range(-20, -80, -2), key=lambda a: (sit(thigh, a), abs(hands_at().z - KEYS))[1])
+sit(thigh, fore, inward)
+print(f"SEATED fingers' lowest point {fingers_low():.3f} m (key tops {KEY_TOPS} m); forearms in {inward}°, hands {(world_point('LeftHandMiddle2') - world_point('RightHandMiddle2')).length:.3f} m apart")
 seated = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
 lo, hi = bounds(meshes)
 hands = hands_at()
@@ -267,7 +302,31 @@ plo, phi = bounds(phones)
 eyes = eyes_at()
 head_top = world_point("HeadTop_End")
 centre_x, centre_y = eyes.x, eyes.y + 0.085  # the middle of the head: a little behind the eyes
-holder.location += Vector((centre_x - (plo.x + phi.x) / 2, centre_y - (plo.y + phi.y) / 2, head_top.z + 0.012 - phi.z))
+top_z = head_top.z + 0.012
+if MODEL:
+    # A head of its own size (and hair): measured from the mesh above the head joint, and the headphones sized so
+    # the cups sit just outside it, the band resting on the hair
+    dg = bpy.context.evaluated_depsgraph_get()
+    hj = world_point("Head")
+    pts = []
+    for o in meshes:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        ev.to_mesh_clear()
+        co = co.reshape(-1, 3) @ np.array(o.matrix_world.to_3x3()).T + np.array(o.matrix_world.to_translation())
+        pts.append(co[(co[:, 2] > hj.z) & (np.hypot(co[:, 0] - hj.x, co[:, 1] - hj.y) < 0.2)])
+    pts = np.concatenate(pts)
+    hlo, hhi = pts.min(0), pts.max(0)
+    k = (hhi[0] - hlo[0] + 0.03) / (phi.x - plo.x)
+    holder.scale = holder.scale * k
+    bpy.context.view_layer.update()
+    plo, phi = bounds(phones)
+    centre_x, centre_y = (hlo[0] + hhi[0]) / 2, (hlo[1] + hhi[1]) / 2 + 0.01
+    top_z = hhi[2] + 0.008
+    print(f"HEAD measured {hhi[0] - hlo[0]:.3f} m ear to ear (with hair); headphones scaled {k:.2f}x")
+holder.location += Vector((centre_x - (plo.x + phi.x) / 2, centre_y - (plo.y + phi.y) / 2, top_z - phi.z))
 bpy.context.view_layer.update()
 # Fixed to the head bone, keeping where it is now
 head = bones["Head"]
@@ -278,6 +337,10 @@ holder.parent_bone = head.name
 bpy.context.view_layer.update()
 holder.matrix_world = world
 print("HEADPHONES fitted")
+if NO_PHONES:
+    for o in [*phones, holder]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    print("HEADPHONES left off (--no-headphones)")
 
 # ---------------------------------------------------------------- driving the car
 
@@ -494,7 +557,8 @@ for name, frame, look, offset, lens in (
     cam.data.lens = lens
     scene.camera = cam
     scene.render.filepath = os.path.join(OUT, f"{name}.png")
-    bpy.ops.render.render(write_still=True)
+    if not NO_PICS:  # (--no-pictures: safe beside another render)
+        bpy.ops.render.render(write_still=True)
 
 # Driving: the car (public/story/car.glb) put round him, turned so he faces its front
 car_objs = imported(os.path.join(PUBLIC, "car.glb"))
@@ -519,7 +583,8 @@ for name, frame, at, look, lens in (
     cam.rotation_euler = (look - at).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = lens
     scene.render.filepath = os.path.join(OUT, f"{name}.png")
-    bpy.ops.render.render(write_still=True)
+    if not NO_PICS:  # (--no-pictures: safe beside another render)
+        bpy.ops.render.render(write_still=True)
 for o in [*car_objs, cabin]:
     bpy.data.objects.remove(o, do_unlink=True)
 for clip in (action, idle, drive):  # keep all three clips through the clean-up below
@@ -533,7 +598,10 @@ bpy.data.objects.remove(sun)
 
 for img in [i for i in bpy.data.images if i.size[0]]:
     w, h = img.size
-    limit = 2048 if "head" in img.name.lower() else 1024  # the face is what people look at
+    if MODEL:  # one shared texture for the whole man (Tripo), his face only a small part of it: keep it sharp
+        limit = 4096 if "color" in img.name.lower() else 2048
+    else:
+        limit = 2048 if "head" in img.name.lower() else 1024  # the face is what people look at
     if max(w, h) > limit:
         k = limit / max(w, h)
         w, h = max(1, round(w * k)), max(1, round(h * k))
