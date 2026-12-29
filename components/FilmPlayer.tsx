@@ -49,7 +49,7 @@ const CHAPTERS: Chapter[] = [
     number: "03",
     title: "The owner's desk",
     scene: "INT. ANNAPURNA GRAPHICS & INTERNET — DAY",
-    caption: "Headphones on, every order on one screen: printouts, applications, payments.",
+    caption: "At his desk, every order on one screen: printouts, applications, payments.",
     screens: 3,
   },
   {
