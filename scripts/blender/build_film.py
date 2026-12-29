@@ -640,14 +640,15 @@ DOOR = (2.9, 3.8, 0.0, 2.15)
 SHUTTERS = [(-3.75, -0.75), (-7.75, -4.75), (-11.7, -8.7)]  # the neighbours' shops, closed
 
 
-def wall_with_openings(name, y0, y1, x0, x1, openings, mat, coll):
+def wall_with_openings(name, y0, y1, x0, x1, openings, mat, coll, sill_drop=None):
     """A wall along x (from y0 to y1 deep, floor to ceiling) with holes for windows, doors and shutters."""
     x = x0
     for i, (a, b, c, d) in enumerate(sorted(openings)):
         if a > x:
             box(f"{name}_{i}_Side", (x, y0, 0), (a, y1, CEIL), mat, coll)
         if c > 0:
-            box(f"{name}_{i}_Below", (a, y0, 0), (b, y1, c), mat, coll)
+            drop = sill_drop.get((a, b, c, d), 0.0) if sill_drop else 0.0
+            box(f"{name}_{i}_Below", (a, y0, 0), (b, y1, c - drop), mat, coll)
         box(f"{name}_{i}_Above", (a, y0, d), (b, y1, CEIL), mat, coll)
         x = b
     if x < x1:
@@ -655,8 +656,8 @@ def wall_with_openings(name, y0, y1, x0, x1, openings, mat, coll):
 
 
 openings = [WINDOW, DOOR] + [(a, b, 0.0, 2.6) for a, b in SHUTTERS]
-wall_with_openings("Front_Wall", 0.0, 0.17, X_START, X_END, openings, M["plaster"], ARCH)
-wall_with_openings("Front_Wall_Inside", 0.17, 0.2, 0.1, X_END, [WINDOW, DOOR], M["orange"], SHOP)
+wall_with_openings("Front_Wall", 0.0, 0.17, X_START, X_END, openings, M["plaster"], ARCH, sill_drop={WINDOW: 0.042})
+wall_with_openings("Front_Wall_Inside", 0.17, 0.2, 0.1, X_END, [WINDOW, DOOR], M["orange"], SHOP, sill_drop={WINDOW: 0.042})
 
 # The verandah's end wall (the banner hangs on it), which is also the shop's right-hand wall inside
 box("End_Wall", (X_END, -2.36, 0), (X_END + 0.2, 0.2, CEIL), M["plaster"], ARCH)
@@ -678,12 +679,13 @@ for i, (a, b) in enumerate(SHUTTERS):
 # Dad's window: an aluminium frame in three panes; posters taped inside the two side panes, facing the verandah
 wx0, wx1, wz0, wz1 = WINDOW
 GLASS_Y = 0.1
-box("Window_Sill", (wx0 - 0.05, -0.06, wz0 - 0.04), (wx1 + 0.05, 0.2, wz0), M["granite"], SHOP)
+# Proud of both wall faces (y = 0..0.2) and filling the 0.042 m recess cut above *_Below: zero coplanar z-fighting
+box("Window_Sill", (wx0 - 0.05, -0.06, wz0 - 0.042), (wx1 + 0.05, 0.218, wz0 + 0.002), M["granite"], SHOP)
 for i, x in enumerate((wx0, 1.0, 1.7, wx1)):
-    box(f"Window_Mullion_{i}", (x - 0.025, GLASS_Y - 0.03, wz0), (x + 0.025, GLASS_Y + 0.03, wz1), M["aluminium"], SHOP)
-for i, z in enumerate((wz0, wz1)):
-    box(f"Window_Rail_{i}", (wx0, GLASS_Y - 0.03, z - 0.025), (wx1, GLASS_Y + 0.03, z + 0.025), M["aluminium"], SHOP)
-box("Window_Glass", (wx0, GLASS_Y - 0.003, wz0), (wx1, GLASS_Y + 0.003, wz1), M["glass"], SHOP)
+    box(f"Window_Mullion_{i}", (x - 0.025, GLASS_Y - 0.03, wz0 + 0.002), (x + 0.025, GLASS_Y + 0.03, wz1 - 0.002), M["aluminium"], SHOP)
+for i, z in enumerate((wz0 + 0.002, wz1)):
+    box(f"Window_Rail_{i}", (wx0, GLASS_Y - 0.03, z - 0.025 if i == 1 else z), (wx1, GLASS_Y + 0.03, z if i == 1 else z + 0.025), M["aluminium"], SHOP)
+box("Window_Glass", (wx0, GLASS_Y - 0.003, wz0 + 0.002), (wx1, GLASS_Y + 0.003, wz1 - 0.002), M["glass"], SHOP)
 POSTERS = [("xerox", 0.675, 1.9), ("pan", 2.025, 1.9)]
 for name, x, z in POSTERS:
     picture(f"Poster_{name}", picture_material(f"Poster_{name}", f"poster_{name}.png"),
@@ -691,15 +693,15 @@ for name, x, z in POSTERS:
     picture(f"Poster_{name}_Back", picture_material(f"Poster_{name}_Back", f"poster_{name}.png", 0.85, wash=0.78),
             (x, GLASS_Y + 0.008, z), (-1, 0, 0), (0, 0, 1), 0.42, 0.595, SHOP, mirror=True)
 
-# The white door, open into the shop, in a white frame
+# The white door, open into the shop, in a white frame (wraps proud past y=0.20 so it never z-fights Front_Wall_Inside)
 dx0, dx1, _, dz1 = DOOR
-for i, (a, b) in enumerate(((dx0 - 0.06, dx0), (dx1, dx1 + 0.06))):
-    box(f"Door_Frame_Side_{i}", (a, -0.03, 0), (b, 0.2, dz1 + 0.06), M["door"], SHOP)
-box("Door_Frame_Top", (dx0 - 0.06, -0.03, dz1), (dx1 + 0.06, 0.2, dz1 + 0.06), M["door"], SHOP)
+for i, (a, b) in enumerate(((dx0 - 0.06, dx0 + 0.004), (dx1 - 0.004, dx1 + 0.06))):
+    box(f"Door_Frame_Side_{i}", (a, -0.035, 0), (b, 0.218, dz1), M["door"], SHOP)
+box("Door_Frame_Top", (dx0 - 0.062, -0.035, dz1), (dx1 + 0.062, 0.218, dz1 + 0.062), M["door"], SHOP)
 hinge = bpy.data.objects.new("Door_Hinge", None)
 SHOP.objects.link(hinge)
-hinge.location = (dx0, 0.19, 0)
-leaf = box("Door_Leaf", (0, 0, 0.01), (dx1 - dx0 - 0.01, 0.04, dz1 - 0.01), M["door"], SHOP)
+hinge.location = (dx0 + 0.004, 0.20, 0)
+leaf = box("Door_Leaf", (0, 0, 0.012), (dx1 - dx0 - 0.012, 0.04, dz1 - 0.012), M["door"], SHOP)
 panel_a = box("Door_Panel_Top", (0.1, -0.01, 1.2), (0.8, 0.0, 1.95), M["door"], SHOP)
 panel_b = box("Door_Panel_Bottom", (0.1, -0.01, 0.2), (0.8, 0.0, 0.95), M["door"], SHOP)
 handle = box("Door_Handle", (0.7, 0.04, 1.0), (0.82, 0.07, 1.03), M["steel"], SHOP)
@@ -1097,7 +1099,143 @@ curve_mesh("AC_Pipe", [[(0.12, -0.12, 2.2), (0.2, -0.06, 2.5), (0.25, -0.03, 2.7
 
 # ---------------------------------------------------------------- dad
 
+UNLIT = 0.14  # gentle fill bounce so shadows aren't crushed black, while preserving real 3D lighting on his face
+
+
+def humanize(objs):
+    """Natural matte skin, hair, and cloth on a photo-generated model (Tripo) without washing out facial features.
+    Tripo's single material can look glossy/plastic; raise roughness (skin 0.68, cloth/hair 0.82), lower specular,
+    keep only true metal (watch, buttons) metallic, soften the baked normal map so crease seams don't scar the
+    eyes/ears, and preserve the texture's full original eyebrow, eye, nose, lip, and cheek detail."""
+    for o in objs:
+        for slot in getattr(o, "material_slots", []):
+            m = slot.material
+            if not m or not m.use_nodes or m.get("humanized"):
+                continue
+            nt = m.node_tree
+            bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            base = bsdf and bsdf_input(bsdf, "Base Color")
+            if not base or not base.is_linked:
+                continue
+            colour = base.links[0].from_socket
+            hsv = nt.nodes.new("ShaderNodeSeparateColor")
+            hsv.mode = "HSV"
+            nt.links.new(colour, hsv.inputs[0])
+
+            def band(sock, lo0, lo1, hi0, hi1):
+                """1 between lo1 and hi0, easing to 0 at lo0 and hi1."""
+                up = nt.nodes.new("ShaderNodeMapRange")
+                up.interpolation_type = "SMOOTHSTEP"
+                up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = lo0, lo1
+                nt.links.new(sock, up.inputs["Value"])
+                down = nt.nodes.new("ShaderNodeMapRange")
+                down.interpolation_type = "SMOOTHSTEP"
+                down.inputs["From Min"].default_value, down.inputs["From Max"].default_value = hi1, hi0
+                nt.links.new(sock, down.inputs["Value"])
+                mul = nt.nodes.new("ShaderNodeMath")
+                mul.operation = "MULTIPLY"
+                nt.links.new(up.outputs[0], mul.inputs[0])
+                nt.links.new(down.outputs[0], mul.inputs[1])
+                return mul.outputs[0]
+
+            def times(a, b):
+                mul = nt.nodes.new("ShaderNodeMath")
+                mul.operation = "MULTIPLY"
+                nt.links.new(a, mul.inputs[0])
+                nt.links.new(b, mul.inputs[1])
+                return mul.outputs[0]
+
+            # Warm brown skin mask (used for subtle SSS/roughness)
+            skin = times(times(band(hsv.outputs[0], 0.0, 0.025, 0.1, 0.125), band(hsv.outputs[1], 0.3, 0.42, 0.88, 0.95)),
+                         band(hsv.outputs[2], 0.04, 0.08, 0.6, 0.8))
+            # Even out forehead/cheek baked glare and shadows (strictly V_lin >= 0.06 so dark eyebrows, eyelids,
+            # eyelashes, mustache, hair, and nostril shadows stay 100% sharp and untouched)
+            skin_even_mask = times(times(band(hsv.outputs[0], 0.008, 0.025, 0.085, 0.11),
+                                         band(hsv.outputs[1], 0.32, 0.45, 0.88, 0.96)),
+                                   band(hsv.outputs[2], 0.055, 0.095, 0.65, 0.85))
+            even_fac = nt.nodes.new("ShaderNodeMath")
+            even_fac.operation = "MULTIPLY"
+            even_fac.inputs[1].default_value = 0.55
+            nt.links.new(skin_even_mask, even_fac.inputs[0])
+            ev_s = nt.nodes.new("ShaderNodeMix")
+            ev_s.data_type = "FLOAT"
+            ev_s.inputs["B"].default_value = 0.64  # warm natural brown saturation (matches cabin look)
+            nt.links.new(even_fac.outputs[0], ev_s.inputs["Factor"])
+            nt.links.new(hsv.outputs[1], ev_s.inputs["A"])
+            ev_v = nt.nodes.new("ShaderNodeMix")
+            ev_v.data_type = "FLOAT"
+            ev_v.inputs["B"].default_value = 0.22  # even linear mid-brown value (tames pale forehead/under-eye patches)
+            nt.links.new(even_fac.outputs[0], ev_v.inputs["Factor"])
+            nt.links.new(hsv.outputs[2], ev_v.inputs["A"])
+            ev_col = nt.nodes.new("ShaderNodeCombineColor")
+            ev_col.mode = "HSV"
+            nt.links.new(hsv.outputs[0], ev_col.inputs[0])
+            nt.links.new(ev_s.outputs["Result"], ev_col.inputs[1])
+            nt.links.new(ev_v.outputs["Result"], ev_col.inputs[2])
+            even_colour = ev_col.outputs[0]
+            # Metal only where the model is clearly metallic (watch, jacket buttons)
+            metal_in = bsdf_input(bsdf, "Metallic")
+            metal = None
+            if metal_in.is_linked:
+                mr = nt.nodes.new("ShaderNodeMapRange")
+                mr.interpolation_type = "SMOOTHSTEP"
+                mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.55, 0.8
+                nt.links.new(metal_in.links[0].from_socket, mr.inputs["Value"])
+                metal = mr.outputs[0]
+                nt.links.new(metal, metal_in)
+            else:
+                metal_in.default_value = 0.0
+            # Roughness: natural matte (cloth/hair >= 0.82, skin >= 0.68), except true metal
+            rough_in = bsdf_input(bsdf, "Roughness")
+            rough_src = rough_in.links[0].from_socket if rough_in.is_linked else None
+            floor = nt.nodes.new("ShaderNodeMix")
+            floor.data_type = "FLOAT"
+            floor.inputs["A"].default_value, floor.inputs["B"].default_value = 0.82, 0.68
+            nt.links.new(skin, floor.inputs["Factor"])
+            mx = nt.nodes.new("ShaderNodeMath")
+            mx.operation = "MAXIMUM"
+            if rough_src:
+                nt.links.new(rough_src, mx.inputs[0])
+            else:
+                mx.inputs[0].default_value = rough_in.default_value
+            nt.links.new(floor.outputs["Result"], mx.inputs[1])
+            rough = mx.outputs[0]
+            if metal is not None and rough_src:
+                keep = nt.nodes.new("ShaderNodeMix")
+                keep.data_type = "FLOAT"
+                nt.links.new(metal, keep.inputs["Factor"])
+                nt.links.new(rough, keep.inputs["A"])
+                nt.links.new(rough_src, keep.inputs["B"])
+                rough = keep.outputs["Result"]
+            nt.links.new(rough, rough_in)
+            # Soften baked normal map so retopo seams don't carve plastic edges around eyes, nose, and ears
+            norm_in = bsdf_input(bsdf, "Normal")
+            if norm_in.is_linked and norm_in.links[0].from_node.type == "NORMAL_MAP":
+                norm_in.links[0].from_node.inputs["Strength"].default_value = 0.42
+            # Very subtle skin subsurface & restrained specular to kill the plastic/wax shine
+            sss = nt.nodes.new("ShaderNodeMath")
+            sss.operation = "MULTIPLY"
+            sss.inputs[1].default_value = 0.04
+            nt.links.new(skin, sss.inputs[0])
+            nt.links.new(sss.outputs[0], bsdf_input(bsdf, "Subsurface Weight", "Subsurface"))
+            bsdf_input(bsdf, "Subsurface Radius").default_value = (1.0, 0.35, 0.2)
+            if "Subsurface Scale" in bsdf.inputs:
+                bsdf.inputs["Subsurface Scale"].default_value = 0.008
+            spec = nt.nodes.new("ShaderNodeMix")
+            spec.data_type = "FLOAT"
+            spec.inputs["A"].default_value, spec.inputs["B"].default_value = 0.22, 0.28
+            nt.links.new(skin, spec.inputs["Factor"])
+            nt.links.new(spec.outputs["Result"], bsdf_input(bsdf, "Specular IOR Level", "Specular"))
+            # Use gently evened Base Color (keeps eyebrows, eyes, mustache, lips, hair detail 100% crisp)
+            nt.links.new(even_colour, base)
+            # Gentle bounce emission (low value so natural 3D light/shadow stays crisp on his face)
+            nt.links.new(even_colour, bsdf_input(bsdf, "Emission Color", "Emission"))
+            bsdf_input(bsdf, "Emission Strength").default_value = UNLIT
+            m["humanized"] = True
+
+
 dad_objs = import_asset(os.path.join(PUBLIC, "dad.glb"), DESK)
+humanize(dad_objs)
 for o in [o for o in dad_objs if o.name.startswith("Icosphere")]:  # the importer's shape for drawing bones
     dad_objs.remove(o)
     bpy.data.objects.remove(o, do_unlink=True)
@@ -1153,6 +1291,61 @@ if kb_body:
     keyboard.matrix_world = Matrix.Translation((fingers.x - (lo.x + hi.x) / 2, fingers.y - (lo.y + hi.y) / 2, 0)) @ keyboard.matrix_world
     bpy.context.view_layer.update()
     print(f"KEYBOARD under his fingers at ({fingers.x:.3f}, {fingers.y:.3f})")
+
+
+def points(objs):
+    """Every vertex of these meshes in the world, as they bend now."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = []
+    for o in objs:
+        if o.type != "MESH":
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float64)
+        me.vertices.foreach_get("co", co)
+        ev.to_mesh_clear()
+        out.append(co.reshape(-1, 3) @ np.array(ev.matrix_world.to_3x3()).T + np.array(ev.matrix_world.to_translation()))
+    return np.concatenate(out) if out else np.zeros((0, 3))
+
+
+# His chair pulled in until its backrest meets his lower back (it was placed for the sample man, who sat further
+# back): measured across the middle of the backrest, clear of the armrests
+facing = dad.matrix_world.to_3x3() @ Vector((0, -1, 0))
+facing.z = 0
+facing.normalize()
+side_axis = Vector((-facing.y, facing.x, 0))
+hips_at = bone_world("Hips")
+
+
+def behind(pts, z0, z1, half):
+    """For points between heights z0 and z1 within `half` of his middle (sideways): how far behind his hips."""
+    rel = pts - np.array(hips_at)
+    sel = (pts[:, 2] > z0) & (pts[:, 2] < z1) & (np.abs(rel @ np.array(side_axis)) < half)
+    return rel[sel] @ -np.array(facing)
+
+
+chair_parts = parts(chair)
+his_back = behind(points([o for o in dad_objs if o.type == "MESH"]), 0.72, 0.95, 0.15)
+backrest = behind(points(chair_parts), 0.72, 0.95, 0.12)
+backrest = backrest[backrest > -0.05]  # the backrest, not the seat's front edge
+if len(his_back) and len(backrest):
+    gap = float(backrest.min() - his_back.max())
+    chair.matrix_world = Matrix.Translation(facing * (gap - 0.01)) @ chair.matrix_world
+    bpy.context.view_layer.update()
+    print(f"CHAIR pulled in {gap - 0.01:+.3f} m: the backrest at his lower back")
+
+# A soft light on his face for the desk shot (as a film crew would put one): in front of him on his left, the
+# camera's side, above his eyes, so the window doesn't leave half his face white and the other half black. Only
+# the desk shot uses it (use_shot), so the room looks as before in the others.
+face_light = bpy.data.objects.new("Face_Light", bpy.data.lights.new("Face_Light", "AREA"))
+face_light.data.shape = "DISK"
+face_light.data.size = 1.6
+face_light.data.energy = 10  # subtle warm fill matching cabin skin tone without washing out his forehead
+face_light.data.color = (1.0, 0.91, 0.82)  # warm, matching cabin skin tone
+DESK.objects.link(face_light)
+face_light.location = DAD_HEAD + facing * 1.15 + side_axis * 0.25 + Vector((0, 0, -0.08))
+face_light.rotation_euler = (DAD_HEAD - face_light.location).to_track_quat("-Z", "Y").to_euler()
 hands = (bone_world("LeftHand") + bone_world("RightHand")) / 2
 print(f"DAD hands at y {hands.y:.3f} z {hands.z:.3f} (keyboard at y {KEYBOARD_Y:.3f}); head {tuple(round(c, 2) for c in DAD_HEAD)}")
 
@@ -1551,6 +1744,7 @@ STEER_AXIS = Vector((ax, -az, ay)).normalized()
 # Dad at the wheel: a second copy of him playing Sit_Driving (prepare_dad.py posed it with the car's middle at his
 # origin, facing its front), without his headphones. Only the drive shots show him; the others have him upstairs.
 driver_objs = import_asset(os.path.join(PUBLIC, "dad.glb"), STREET)
+humanize(driver_objs)
 for o in [o for o in driver_objs if o.name.startswith("Icosphere")]:
     driver_objs.remove(o)
     bpy.data.objects.remove(o, do_unlink=True)
@@ -1770,8 +1964,8 @@ sun_ob.rotation_euler = (-to_sun).to_track_quat("-Z", "Y").to_euler()
 LIGHTS.objects.link(sun_ob)
 
 
-area_light("Tube_Light_Glow", (1.4, 1.6, CEIL - 0.1), (1.1, 0.12), 90, (0.94, 0.97, 1.0))
-area_light("Room_Fill", (2.4, 3.6, CEIL - 0.05), (2.0, 1.5), 120, (1.0, 0.95, 0.9))
+area_light("Tube_Light_Glow", (1.4, 1.6, CEIL - 0.1), (1.4, 0.35), 58, (1.0, 0.96, 0.91))
+area_light("Room_Fill", (2.4, 3.6, CEIL - 0.05), (2.0, 1.5), 115, (1.0, 0.95, 0.9))
 area_light("Tube_Light_Back_Glow", (2.8, 4.1, CEIL - 0.1), (1.1, 0.12), 90, (0.94, 0.97, 1.0))
 area_light("Verandah_Fill", (0.0, -1.1, CEIL - 0.05), (12.0, 1.6), 70, (1.0, 0.96, 0.9))  # light off the sunlit floor
 # The lamp along the top of our street board, lit only in the evening (the finale)
@@ -1912,7 +2106,7 @@ SHOTS = {
     # monitor, to his face: three-quarters on, typing, the window's light on his right; it ends high enough, and far
     # enough round to his left, to look past the monitor's corner at his hands on the keys; it stays back and
     # closes in with a longer lens, as a wide lens up close would swell his hands, the nearest thing to it)
-    dict(frames=120, lens=19, lens_path=[19, 25, 35], fstop=2.8, exposure=0.7,
+    dict(frames=120, lens=19, lens_path=[19, 25, 35], fstop=4.0, exposure=0.45,
          path=[(3.3, 3.45, 1.9), (2.75, 3.05, 1.82), (2.25, 2.85, 1.78)],
          look=[(1.1, 1.3, 1.05), (1.0, 1.25, 1.05), tuple(DAD_HEAD - Vector((0, 0, 0.2)))],
          focus=[tuple(DAD_HEAD), tuple(DAD_HEAD), tuple(DAD_HEAD)]),
@@ -1931,12 +2125,20 @@ SHOTS = {
                   path=[(4.6, -1.7, 0.8), (2.0, -3.0, 1.15), (-1.0, -3.3, 1.45), (-4.8, -2.0, 1.85)],
                   look=[(0.6, -0.3, 0.95), (0.3, -0.4, 1.15), (0.5, -0.3, 1.05), (9.0, -0.2, 0.9)],
                   focus=[(1.5, -0.4, 1.0), (0.2, -0.6, 1.2), (0.2, -0.6, 1.2), (1.0, 0.0, 1.0)]),
-    # Ch. 06: inside, from behind the front seats: dad's hands on the wheel, the gear changes (twice in his
-    # 6-second loop), then out through the windscreen, down the road
-    "cabin": dict(frames=144, lens=22, fstop=4.0, exposure=0.6, drive_from=7.0,
-                  path=[(-0.7, 0.1, 1.45), (-0.55, 0.08, 1.43), (-0.4, 0.05, 1.42)],
-                  look=[(0.6, -0.22, 0.9), (0.65, -0.12, 0.88), (8.0, -0.25, 1.15)],
-                  focus=[(0.5, -0.1, 0.9), (0.5, -0.2, 0.95), (4.0, -0.3, 1.1)]),
+    # Ch. 06: inside — Part 1 (frames 1-72) roadview from between front headrests looking over dashboard, steering
+    # wheel, gear shift & windshield down the road; Part 2 (frames 73-144) passenger sideview with normal 28mm lens
+    # (so hands stay naturally proportioned) showing his full face, wheel, and manual gear change
+    "cabin": dict(frames=144, lens=24, fstop=5.6, exposure=0.55, drive_from=7.0, motion_blur=False,
+                  segments=[
+                      dict(start=1, end=72, lens=21, fstop=5.6,
+                           path=[(-0.68, 0.14, 1.44), (-0.58, 0.12, 1.43), (-0.50, 0.10, 1.42)],
+                           look=[(3.6, -0.05, 0.96), (4.2, -0.07, 0.94), (4.8, -0.08, 0.93)],
+                           focus=[(1.0, -0.22, 1.00), (1.8, -0.18, 1.02), (2.5, -0.12, 1.04)]),
+                      dict(start=73, end=144, lens=24, fstop=5.6,
+                           path=[(0.12, 0.67, 1.23), (0.04, 0.66, 1.23), (0.14, 0.64, 1.24)],
+                           look=[(0.26, -0.26, 1.20), (0.30, -0.24, 1.17), (0.24, -0.28, 1.20)],
+                           focus=[(0.20, -0.34, 1.24), (0.24, -0.24, 1.12), (0.20, -0.34, 1.24)]),
+                  ]),
     # Ch. 07: the finale, in the evening. Close on our banner on the railing, pulling back across the road and
     # rising: dad standing by the whole of the parked Carens, then all of Annapurna Lodge, roof to kerb, with its
     # shops lit and the car in front. The auto going right is left out: it would stop just in front of the Carens.
@@ -1959,25 +2161,54 @@ for name, shot in SHOTS.items():
     ob.rotation_mode = "QUATERNION"
     CAMERAS.objects.link(ob)
     last = None
-    for f in range(1, shot["frames"] + 1):
-        t = pace((f - 1) / (shot["frames"] - 1))
-        pos, look, focus = (catmull(shot[k], t) for k in ("path", "look", "focus"))
-        if "drive_from" in shot:  # riding with the car: from its frame to the world's
-            m = car_matrix(shot["drive_from"] + (f - 1) / FPS)
-            pos, look, focus = m @ pos, m @ look, m @ focus
-        q = (look - pos).to_track_quat("-Z", "Y")
-        if last is not None and q.dot(last) < 0:
-            q.negate()
-        last = q
-        ob.location = pos
-        ob.rotation_quaternion = q
-        cam.dof.focus_distance = (focus - pos).length
-        if "lens_path" in shot:  # zooming as it moves (wide to take in the whole lodge)
-            cam.lens = catmull([(mm, 0, 0) for mm in shot["lens_path"]], t).x
+    segs = shot.get("segments") or [dict(start=1, end=shot["frames"], lens=shot["lens"], fstop=shot["fstop"],
+                                         path=shot["path"], look=shot["look"], focus=shot["focus"],
+                                         lens_path=shot.get("lens_path"))]
+    cut_frames = set()
+    for si, seg in enumerate(segs):
+        if si > 0:
+            last = None
+            cut_frames.add(seg["start"] - 1)
+        s0, s1 = seg["start"], seg["end"]
+        for f in range(s0, s1 + 1):
+            t = pace((f - s0) / max(1, s1 - s0))
+            pos, look, focus = (catmull(seg[k], t) for k in ("path", "look", "focus"))
+            if "drive_from" in shot:  # riding with the car: from its frame to the world's
+                m = car_matrix(shot["drive_from"] + (f - 1) / FPS)
+                pos, look, focus = m @ pos, m @ look, m @ focus
+            q = (look - pos).to_track_quat("-Z", "Y")
+            if last is not None and q.dot(last) < 0:
+                q.negate()
+            last = q
+            ob.location = pos
+            ob.rotation_quaternion = q
+            cam.dof.focus_distance = (focus - pos).length
+            cam.dof.aperture_fstop = seg.get("fstop", shot["fstop"])
+            if seg.get("lens_path"):  # zooming as it moves (wide to take in the whole lodge)
+                cam.lens = catmull([(mm, 0, 0) for mm in seg["lens_path"]], t).x
+            else:
+                cam.lens = seg.get("lens", shot["lens"])
             cam.keyframe_insert("lens", frame=f)
-        ob.keyframe_insert("location", frame=f)
-        ob.keyframe_insert("rotation_quaternion", frame=f)
-        cam.keyframe_insert("dof.focus_distance", frame=f)
+            ob.keyframe_insert("location", frame=f)
+            ob.keyframe_insert("rotation_quaternion", frame=f)
+            cam.keyframe_insert("dof.focus_distance", frame=f)
+            cam.keyframe_insert("dof.aperture_fstop", frame=f)
+    # Razor-clean cuts between segments (no seat-clipping interpolation between roadview & sideview)
+    if cut_frames:
+        for datablock in (ob, cam):
+            ad = datablock.animation_data
+            if ad and ad.action:
+                for bag in getattr(ad.action, "layers", []):
+                    for st in getattr(bag, "strips", []):
+                        for cb in getattr(st, "channelbags", []):
+                            for fc in cb.fcurves:
+                                for kp in fc.keyframe_points:
+                                    if round(kp.co.x) in cut_frames:
+                                        kp.interpolation = "CONSTANT"
+                for fc in getattr(ad.action, "fcurves", []):
+                    for kp in fc.keyframe_points:
+                        if round(kp.co.x) in cut_frames:
+                            kp.interpolation = "CONSTANT"
     cams[name] = ob
 
 # The ceiling fan turns (blurred by the shutter, as on film)
@@ -1990,11 +2221,11 @@ engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["eng
 r.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else "BLENDER_EEVEE_NEXT"
 r.resolution_x, r.resolution_y = RES, RES * 9 // 16
 r.resolution_percentage = 100
-r.use_motion_blur = True
+r.use_motion_blur = False if SHOT in ("cabin", "desk", "drive") else True
 r.motion_blur_shutter = 0.3  # a short shutter: frames stay crisp when the scroll stops on them
 ee = scene.eevee
 for attr, value in (("taa_render_samples", SAMPLES), ("use_raytracing", True), ("use_shadows", True),
-                    ("shadow_ray_count", 2), ("shadow_step_count", 8), ("use_overscan", True), ("overscan_size", 0.08),
+                    ("shadow_ray_count", 1), ("shadow_step_count", 4), ("use_overscan", True), ("overscan_size", 0.08),
                     ("fast_gi_method", "GLOBAL_ILLUMINATION"), ("use_fast_gi", True)):
     if hasattr(ee, attr):
         try:
@@ -2002,7 +2233,7 @@ for attr, value in (("taa_render_samples", SAMPLES), ("use_raytracing", True), (
         except (TypeError, ValueError):
             pass
 if hasattr(ee, "ray_tracing_options"):
-    ee.ray_tracing_options.resolution_scale = "1"
+    ee.ray_tracing_options.resolution_scale = "4"
 scene.view_settings.view_transform = "AgX"
 for look in ("AgX - Medium High Contrast", "Medium High Contrast"):
     try:
@@ -2036,6 +2267,11 @@ def use_shot(name):
     set_car(shot["drive_from"] if driving_shot else None, shot["frames"])
     place_driver("driving" if driving_shot else shot.get("dad"))
     set_light(shot.get("evening", False))
+    bpy.data.objects["Face_Light"].hide_render = name != "desk"  # his face light, for the desk shot only
+    # Ground-floor lights are behind the slab during indoor shop shots; hide them there for faster renders
+    for lobj in bpy.data.objects:
+        if lobj.type == "LIGHT" and any(lobj.name.startswith(p) for p in ("ATM_Light", "Shop_", "Stairs_Light", "Hall_Light", "Board_Light")):
+            lobj.hide_render = (name == "desk")
     # A shot's "hide": names (or the start of names, e.g. "Tarp_" for every stall's tarp) it leaves out
     hide = shot.get("hide", ())
     for o in bpy.data.objects:
