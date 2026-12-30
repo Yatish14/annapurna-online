@@ -155,13 +155,13 @@ def eyes_at():
 
 
 # Measured in the shop (shop.blend), as heights above the shop floor (which is 0.045 m above the street): the
-# office chair's cushion is 0.465 m up, the keyboard's keys about 0.78 m
+# office chair's cushion is 0.465 m up, the desk top is 0.76 m (front edge ~0.29 m ahead of hips), keys 0.773 m
 SEAT = 0.465
 SIT_DEPTH = 0.09  # from the hip joints down to the underside of the thighs
 KEYS = 0.79  # where the wrists hover, just above the keys
 
 
-def sit(thigh, fore, inward=18):
+def sit(thigh, fore, inward=18, arm_x=-58, arm_out=8, hand_pitch=8, forearm_twist=40, hand_twist=35, spine_x=10, spine1_x=6, head_x=4):
     """The whole seated pose. `thigh`: how far the thighs swing forward (-90 is level; a high chair needs them
     sloping down to the knees); `fore`: how far the forearms bend up (sets the hands' height)."""
     for pb in arm.pose.bones:
@@ -174,24 +174,24 @@ def sit(thigh, fore, inward=18):
         turn(f"{side}Leg", X, -thigh - 4)
     # On the cushion: the hips go to the seat's height
     shift("Hips", (0, 0, SEAT + SIT_DEPTH - world_point("Hips").z))
-    # Back: leaning in towards the screens, head a touch down
-    turn("Spine", X, 10)
-    turn("Spine1", X, 6)
-    turn("Head", X, 4)
-    # Arms: upper arms reaching forward, forearms to the keys, pointing in towards the middle of the keyboard
+    # Back: natural upright typing posture (or gentle lean forward)
+    turn("Spine", X, spine_x)
+    turn("Spine1", X, spine1_x)
+    turn("Head", X, head_x)
+    # Arms: upper arms reaching forward, forearms nearly level across the desk top, fingers relaxed on keys
     # (`left` is +1 for his left side, -1 for his right: the mirror-image turns use it)
     for side, left in (("Left", 1), ("Right", -1)):
-        turn(f"{side}Arm", X, -58)
-        turn(f"{side}Arm", Y, -left * 8)  # elbows a little out from the body
+        turn(f"{side}Arm", X, arm_x)
+        turn(f"{side}Arm", Y, -left * arm_out)  # elbows relaxed slightly out from the body
         turn(f"{side}ForeArm", X, fore)
-        turn(f"{side}ForeArm", Z, -left * inward)  # forearms angled in towards the middle of the keyboard
-        # Palms down: the roll shared along the forearm and wrist, as a real arm does it
-        twist(f"{side}ForeArm", left * 40)
-        twist(f"{side}Hand", left * 35)
-        turn(f"{side}Hand", X, 8)  # wrists dropping slightly towards the keys
-        # Fingers relaxed and curled over the keys
+        turn(f"{side}ForeArm", Z, -left * inward)  # forearms angled gently in towards the keyboard
+        # Palms down: gentler shared roll along forearm and wrist so the sleeve never pinches/twists awkwardly
+        twist(f"{side}ForeArm", left * forearm_twist)
+        twist(f"{side}Hand", left * hand_twist)
+        turn(f"{side}Hand", X, hand_pitch)
+        # Fingers gently curled and resting lightly on the keys (no stiff claw arch)
         for finger in ("Index", "Middle", "Ring", "Pinky"):
-            for joint, bend in ((1, 14), (2, 22), (3, 14)):
+            for joint, bend in ((1, 8 if MODEL else 14), (2, 14 if MODEL else 22), (3, 8 if MODEL else 14)):
                 turn(f"{side}Hand{finger}{joint}", X, bend)
 
 
@@ -229,13 +229,63 @@ def fingers_low():
 # instead: their lowest point just on the keys, never down into the desk (Tripo's hands hang lower than the
 # sample's below the wrist)
 if MODEL:
-    # forearms angled in until the hands are a typing width apart (Tripo's shoulders are broad), then the height
-    inward = min(range(18, 46, 2), key=lambda a: (sit(thigh, -40, a), abs((world_point("LeftHandMiddle2") - world_point("RightHandMiddle2")).length - 0.22))[1])
-    fore = min(range(-20, -80, -2), key=lambda a: (sit(thigh, a, inward), abs(fingers_low() - KEY_TOPS))[1])
+    # Real ergonomic typing posture: upright torso (shoulders higher), gentle elbow lift so the underside of the
+    # forearms clears the 0.76 m desk top cleanly with zero wood penetration, nearly level wrists (no claw arch),
+    # gentler sleeve twist, and relaxed fingers resting lightly on the keyboard (0.773 m).
+    DESK_TOP_Z = 0.76
+    DESK_EDGE_FWD = 0.293  # in dad's room axes: desk front edge is 0.293 m in front (-y) of his hips (1.145 - 0.852)
+    KEY_TOPS = 0.773
+
+    def arm_mesh_min_z_over_desk():
+        """Lowest point of forearms/hands anywhere past the desk front edge (-y >= DESK_EDGE_FWD)."""
+        dg = bpy.context.evaluated_depsgraph_get()
+        low = 9.0
+        for o in meshes:
+            ev = o.evaluated_get(dg)
+            me = ev.to_mesh()
+            co = np.empty(len(me.vertices) * 3, np.float32)
+            me.vertices.foreach_get("co", co)
+            ev.to_mesh_clear()
+            co = co.reshape(-1, 3) @ np.array(o.matrix_world.to_3x3()).T + np.array(o.matrix_world.to_translation())
+            hip_y = float(world_point("Hips").y)
+            # In room axes dad faces -y: desk front edge is at y <= hip_y - DESK_EDGE_FWD
+            for side in ("Left", "Right"):
+                el = np.array(world_point(f"{side}ForeArm"))
+                wr = np.array(world_point(f"{side}Hand"))
+                # Points along forearm & hand past the desk edge, near arm X
+                mask = (co[:, 1] <= hip_y - DESK_EDGE_FWD + 0.01) & (np.abs(co[:, 0] - (el[0] + wr[0]) / 2) < 0.16) & (co[:, 2] > 0.62) & (co[:, 2] < 0.96)
+                if mask.any():
+                    low = min(low, float(co[mask, 2].min()))
+        return low
+
+    # Raise hips slightly (+0.04 m -> effective 50.5 cm office chair height) only if needed? Check upright posture first!
+    # In fact upright Spine (2, 1) + natural arm forward angle (-46°) lifts elbows well above 0.76 m!
+    sit_kwargs = dict(arm_x=-46, arm_out=12, hand_pitch=-4, forearm_twist=24, hand_twist=18, spine_x=2, spine1_x=1, head_x=10)
+    thigh = min(range(-90, -54, 2), key=lambda a: (sit(a, -40, 22, **sit_kwargs), abs(bounds(meshes)[0].z))[1])
+    # Angle forearms gently inward until hands sit ~22 cm apart (comfortable typing width on a standard keyboard)
+    inward = min(range(18, 48, 2), key=lambda a: (sit(thigh, -20, a, **sit_kwargs), abs((world_point("LeftHandMiddle2") - world_point("RightHandMiddle2")).length - 0.22))[1])
+    # Pick arm_x + fore (including near-level / slight downward slope!) so forearms clear 0.760 m desk top AND fingertips touch 0.773 m keys
+    best = None
+    for ax in (-46, -50, -54, -58, -62):
+        for fr in range(-32, 10, 2):
+            sit(thigh, fr, inward, **{**sit_kwargs, "arm_x": ax})
+            el_z = (world_point("LeftForeArm").z + world_point("RightForeArm").z) / 2
+            wr_z = (world_point("LeftHand").z + world_point("RightHand").z) / 2
+            fl = fingers_low()
+            mz = arm_mesh_min_z_over_desk()
+            pen = max(0.0, DESK_TOP_Z - mz)  # penalize ANY forearm/hand vertex BELOW 0.760 m!
+            # Prefer level wrist (wr_z close to el_z), fingertips on 0.773 m, hands resting lightly on desk with ZERO penetration
+            score = pen * 60.0 + abs(fl - KEY_TOPS) * 6.0 + abs(wr_z - el_z) * 2.5 + max(0.0, wr_z - 0.835) * 6.0 + max(0.0, -ax - 56) * 0.04
+            if best is None or score < best[0]:
+                best = (score, ax, fr, el_z, wr_z, fl, mz)
+    _, best_ax, fore, el_z, wr_z, fl, mz = best
+    sit_kwargs["arm_x"] = best_ax
+    sit(thigh, fore, inward, **sit_kwargs)
+    print(f"MODEL ERGONOMIC SOLVE: arm_x={best_ax}° fore={fore}° inward={inward}° | elbow_z={el_z:.3f}m wrist_z={wr_z:.3f}m fingers_low={fl:.3f}m forearm_over_desk_min_z={mz:.3f}m (desk={DESK_TOP_Z}m)")
 else:
     inward = 18
     fore = min(range(-20, -80, -2), key=lambda a: (sit(thigh, a), abs(hands_at().z - KEYS))[1])
-sit(thigh, fore, inward)
+    sit(thigh, fore, inward)
 print(f"SEATED fingers' lowest point {fingers_low():.3f} m (key tops {KEY_TOPS} m); forearms in {inward}°, hands {(world_point('LeftHandMiddle2') - world_point('RightHandMiddle2')).length:.3f} m apart")
 seated = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
 lo, hi = bounds(meshes)

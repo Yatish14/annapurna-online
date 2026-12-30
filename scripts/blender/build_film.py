@@ -2089,11 +2089,12 @@ SHOTS = {
                  look=[(-4.0, -2.4, 2.7), (0.5, -2.4, 2.6), (4.6, -1.05, 1.25)],
                  focus=[(-4.0, -2.4, 3.0), (0.5, -2.4, 2.6), (4.6, -1.1, 1.3)]),
     # Ch. 02: walking along the verandah towards the shop: railing lace on the floor, the banner ahead,
-    # ending on the open door
-    "verandah": dict(frames=120, lens=24, fstop=5.6, exposure=0.0,
-                     path=[(-7.6, -1.2, 1.38), (-3.0, -1.22, 1.46), (1.15, -1.12, 1.52)],
-                     look=[(4.6, -1.05, 1.25), (4.6, -0.85, 1.2), (3.4, 0.05, 1.12)],
-                     focus=[(4.6, -1.1, 1.3), (4.6, -1.0, 1.3), (3.35, 0.1, 1.1)]),
+    # ending looking diagonally through the clear middle window pane at dad (turned desk, synced with desk.mp4)
+    # and the open white door on the right
+    "verandah": dict(frames=120, lens=22, fstop=5.6, exposure=0.0,
+                     path=[(-7.6, -1.2, 1.38), (-2.8, -1.35, 1.45), (1.62, -1.55, 1.46)],
+                     look=[(4.6, -1.05, 1.25), (3.4, -0.2, 1.22), (1.85, 0.55, 1.18)],
+                     focus=[(4.6, -1.1, 1.3), (2.8, 0.2, 1.22), (1.0, 1.21, 1.18)]),
     # Ch. 05: inside, behind dad at his desk: from the doorway side of the room to over his shoulder, the
     # dashboard on his screen, the verandah and the road beyond the window
     # (a wide lens, so the room shows around him, and it ends a step further back than over his shoulder)
@@ -2221,7 +2222,7 @@ engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["eng
 r.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else "BLENDER_EEVEE_NEXT"
 r.resolution_x, r.resolution_y = RES, RES * 9 // 16
 r.resolution_percentage = 100
-r.use_motion_blur = False if SHOT in ("cabin", "desk", "drive") else True
+r.use_motion_blur = False if SHOT in ("cabin", "desk", "drive", "verandah") else True
 r.motion_blur_shutter = 0.3  # a short shutter: frames stay crisp when the scroll stops on them
 ee = scene.eevee
 for attr, value in (("taa_render_samples", SAMPLES), ("use_raytracing", True), ("use_shadows", True),
