@@ -2,7 +2,7 @@
 // Interactive behaviour (menu, scroll effects) lives in LandingEffects.tsx.
 import type React from "react";
 import Credits from "@/app/story/Credits";
-import FilmPlayer from "./FilmPlayer";
+import PromoVideo from "./PromoVideo";
 
 export default function LandingMarkup() {
   return (
@@ -116,10 +116,10 @@ export default function LandingMarkup() {
       
       <main id="top">
 
-      {/* ============ FILM ============ */}
-      {/* The shop as a short 3D film, scrubbed by the scroll: the page's first section (styles: app/film.css).
-          Its "Skip the film" link jumps to the hero (#home). */}
-      <FilmPlayer />
+      {/* ============ PROMO VIDEO ============ */}
+      {/* A one-minute promo of the shop, playing by itself: the page's first section (styles: app/promo.css).
+          Its "Skip" link jumps to the hero (#home). The 3D film it replaced (FilmPlayer.tsx) is kept, unused. */}
+      <PromoVideo />
 
       {/* ============ HERO ============ */}
       <section className="hero" id="home">

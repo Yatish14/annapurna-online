@@ -1,0 +1,22 @@
+{
+  "name": "annapurna-promo-video",
+  "private": true,
+  "description": "The home page's 60-second promo video, made from code with Remotion (kept apart from the website's own packages)",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "node audio.mjs && node render.mjs",
+    "audio": "node audio.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.552",
+    "@remotion/google-fonts": "^4.0.552",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.552"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}

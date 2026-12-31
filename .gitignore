@@ -26,3 +26,9 @@ evals/results/.partial-*
 # 3D story: downloaded source models and textures (only the finished .glb in public/story/ is committed)
 /assets/3d/source/
 /assets/3d/build/
+
+# promo video (video/): preview renders
+/video/out/
+
+# promo video: its sounds are made by video/audio.mjs (npm run audio), not stored
+/video/src/audio/
