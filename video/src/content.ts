@@ -7,7 +7,12 @@ export const SITE = "annapurna-online.vercel.app";
 export const SHOP = "Annapurna Graphics & Internet";
 export const ADDRESS = "1st floor, Annapurna Lodge";
 
+// The New Year greeting that opens the promo. After the season, set show to false and render again
+// (npm run render): the promo then starts with the shop's name, as before.
+export const NEW_YEAR = { show: true, year: "2027" };
+
 export const TE = {
+  newYear: "నూతన సంవత్సర శుభాకాంక్షలు",
   name: "అన్నపూర్ణ ఆన్‌లైన్ సర్వీసెస్",
   tagline: "మీ అవసరాలన్నింటికీ ఒకే చోట…",
   services: "ఆధార్, పాన్, సర్టిఫికెట్లు, బిల్లు చెల్లింపులు — అన్నీ ఒకే చోట.",

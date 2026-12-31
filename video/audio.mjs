@@ -1,5 +1,6 @@
-// Makes the promo's soundtrack from code: a 60-second music track and the sound effects the scenes use
-// (soft notes for scene changes, pops, a chime, coins, key clicks, a plane passing, wheels on a road). Nothing is downloaded,
+// Makes the promo's soundtrack from code: a 60-second music track, the New Year greeting's own festive music,
+// and the sound effects the scenes use (soft notes for scene changes, fireworks, pops, a chime, coins, key clicks,
+// a plane passing, wheels on a road). Nothing is downloaded,
 // so there's no licence to worry about. Writes WAV files into src/audio/. Run: npm run audio   (from this folder)
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -207,6 +208,179 @@ function music() {
   writeWav("music", L, R, 0.8);
 }
 
+// ------------------------------------------------------------------------------------------------ new year
+// The New Year greeting's music, 7 seconds in D major (the main music's key) at 120 BPM: a sparkling run up the
+// scale to a big hit at 0.8 s, as "Happy New Year" springs in; then a happy bell tune over D, G and A with brass,
+// bass, drums and tambourine; a drum roll; and a final hit on D at 4.8 s that rings out while the main music
+// fades in underneath.
+function newYear() {
+  const len = Math.floor(7 * SR);
+  const beat = 0.5;
+  const HIT = 0.8;
+  const at = (b) => HIT + b * beat; // the time of beat b, counted from the first hit
+  const bells = new Float32Array(len);
+  const brass = new Float32Array(len);
+  const low = new Float32Array(len);
+  const dL = new Float32Array(len);
+  const dR = new Float32Array(len);
+
+  /** Adds fn(t) into arr for `seconds`, starting at `start` seconds (pan -1 left .. 1 right, when given arrR). */
+  const put = (arr, start, seconds, fn, arrR = null, pan = 0) => {
+    const s0 = Math.floor(start * SR);
+    for (let i = 0; i < Math.floor(seconds * SR) && s0 + i < len; i++) {
+      const s = fn(i / SR);
+      if (arrR) {
+        arr[s0 + i] += s * (1 - pan);
+        arrR[s0 + i] += s * (1 + pan);
+      } else arr[s0 + i] += s;
+    }
+  };
+
+  // A bell: a clear tone with a bright edge that fades fast, ringing on underneath (ratio 2 = in tune,
+  // 3.5 = a glockenspiel's sparkle)
+  const bell = (midi, vel, ring = 1, ratio = 2) => {
+    const f = hz(midi);
+    return (t) => {
+      const mod = Math.sin(2 * Math.PI * f * ratio * t) * 1.4 * Math.exp(-t * 7);
+      return vel * Math.min(1, t / 0.002) * (Math.sin(2 * Math.PI * f * t + mod) * Math.exp(-t * (2.6 / ring)) + 0.2 * Math.sin(4 * Math.PI * f * t) * Math.exp(-t * 6));
+    };
+  };
+
+  // The run up: ten notes up the D major scale in 0.8 s, getting louder, over a rising hiss
+  [74, 76, 78, 79, 81, 83, 85, 86, 88, 90].forEach((m, k) => put(bells, k * 0.08, 0.8, bell(m, 0.05 + k * 0.012, 0.6, 3.5)));
+  const riseF = svf();
+  put(dL, 0, HIT, (t) => riseF(rand(), 1000 + 6000 * (t / HIT) ** 2, 1.2).bp * (t / HIT) ** 2 * 0.1, dR);
+
+  // Brass: two slightly detuned saw-like voices per note, bright on the attack, mellowing as it holds
+  const brassNote = (midi, dur, vel) => {
+    const out = [];
+    for (const det of [-0.08, 0.08]) {
+      const f = hz(midi) * 2 ** (det / 12);
+      const lp = svf();
+      let ph = (rand() + 1) * Math.PI;
+      out.push((t) => {
+        ph += (2 * Math.PI * f * (1 + 0.003 * Math.sin(2 * Math.PI * 5.5 * t))) / SR;
+        let saw = 0;
+        for (let n = 1; n <= 10; n++) saw += Math.sin(n * ph) / n;
+        const env = Math.min(1, t / 0.03) * (0.55 + 0.45 * Math.exp(-t * 3)) * Math.min(1, Math.max(0, (dur - t) / 0.2));
+        return vel * env * lp(saw, 700 + 3800 * Math.exp(-t * 4), 0.9).lp;
+      });
+    }
+    return out;
+  };
+  const CHORDS = [
+    [0, 4, [62, 66, 69, 74]], // D, through the first bar
+    [4, 2, [62, 67, 71, 74]], // G
+    [6, 2, [61, 64, 69, 73]], // A
+    [8, 4.4, [50, 62, 66, 69, 74, 78]], // D, the final hit, ringing out
+  ];
+  for (const [b, beats, notes] of CHORDS) {
+    for (const m of notes) for (const voice of brassNote(m, beats * beat, 0.05)) put(brass, at(b), beats * beat, voice);
+  }
+
+  // The tune, on bells: up the D chord, then G, then A, home to D
+  const TUNE = [
+    [0, 90], [0.5, 93], [1, 98], [2, 95], [2.5, 93], [3, 90],
+    [4, 91], [4.5, 95], [5, 98], [6, 97], [6.5, 95], [7, 93],
+  ];
+  for (const [b, m] of TUNE) put(bells, at(b), 1.4, bell(m, 0.15, b % 1 ? 0.8 : 1.1));
+  for (const m of [86, 93, 98]) put(bells, at(0), 2, bell(m, 0.1, 1.4)); // the first hit
+  for (const m of [86, 90, 93, 98]) put(bells, at(8), 2.2, bell(m, 0.12, 2)); // the last
+
+  // Bass: the root on each beat, the octave above on the off-beat
+  const ROOTS = [38, 38, 38, 38, 43, 43, 45, 45];
+  const bassNote = (midi, vel) => (t) => vel * Math.min(1, t / 0.006) * Math.exp(-t * 4) * Math.tanh(1.8 * Math.sin(2 * Math.PI * hz(midi) * t));
+  ROOTS.forEach((r, b) => {
+    put(low, at(b), 0.45, bassNote(r, 0.3));
+    put(low, at(b + 0.5), 0.25, bassNote(r + 12, 0.16));
+  });
+  put(low, at(8), 1.8, bassNote(38, 0.36));
+
+  // Drums: a boom and a crash on each hit, a kick on every beat, claps on 2 and 4, a tambourine on the
+  // eighths, and a snare roll through the last beat into the final hit
+  const kick = (t) => Math.sin(2 * Math.PI * (48 * t + (80 / 16) * (1 - Math.exp(-t * 16)))) * Math.exp(-t * 6) * 0.5;
+  const boom = (t) => Math.sin(2 * Math.PI * (38 * t + (60 / 9) * (1 - Math.exp(-t * 9)))) * Math.exp(-t * 3) * 0.7;
+  const clapF = svf();
+  const clap = (t) => clapF(rand(), 1500, 1.2).bp * (Math.exp(-t * 22) + 0.4 * Math.exp(-Math.max(0, t - 0.012) * 30)) * 0.45;
+  const tambF = svf();
+  const tamb = (t) => tambF(rand(), 7500, 0.7).bp * Math.exp(-t * 30) * 0.22;
+  const snareF = svf();
+  const snare = (t) => (snareF(rand(), 3000, 1).bp * 0.8 + Math.sin(2 * Math.PI * 190 * t) * 0.3) * Math.exp(-t * 28) * 0.4;
+  const crash = () => {
+    const f = svf();
+    return (t) => f(rand(), 6000, 0.7).hp * Math.exp(-t * 1.6) * 0.22;
+  };
+  for (const b of [0, 8]) {
+    put(dL, at(b), 2.5, boom, dR);
+    put(dL, at(b), 3, crash(), dR, -0.3);
+    put(dL, at(b), 3, crash(), dR, 0.3);
+  }
+  for (let b = 1; b < 7; b++) put(dL, at(b), 0.5, kick, dR);
+  for (const b of [1, 3, 5]) put(dL, at(b), 0.3, clap, dR, b === 3 ? 0.1 : -0.1);
+  for (let e = 0; e < 14; e++) put(dL, at(e * 0.5), 0.2, (t) => tamb(t) * (e % 2 ? 1 : 0.6), dR, 0.35);
+  for (let s = 0; s < 8; s++) put(dL, at(7 + s / 8), 0.15, (t) => snare(t) * (0.4 + s * 0.09), dR);
+
+  // Mix: bells and brass get the reverb; everything fades away by 7 s, under the main music
+  const [bellL, bellR] = reverb(bells, 0.32, 1.2);
+  const [brassL, brassR] = reverb(brass, 0.25, 1.1);
+  const L = new Float32Array(len);
+  const R = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i / SR;
+    const fade = Math.min(1, Math.max(0, (7 - t) / 1.6));
+    L[i] = fade * (bellL[i] * 0.9 + brassL[i] + low[i] + dL[i]);
+    R[i] = fade * (bellR[i] * 1.1 + brassR[i] + low[i] + dR[i]);
+  }
+  writeWav("newyear", L, R, 0.85);
+}
+
+// Fireworks, two of them: a soft whistle up (0.45 s, the rocket climbing on screen), a burst, then crackling
+// sparks that thin out, each spark somewhere different left to right
+function fireworks() {
+  [0, 1].forEach((v) => {
+    const d = 2.4;
+    const WH = 0.45;
+    const n = Math.floor(d * SR);
+    const L = new Float32Array(n);
+    const R = new Float32Array(n);
+    const wf = svf();
+    let ph = 0;
+    for (let i = 0; i < WH * SR; i++) {
+      const t = i / SR;
+      const f = (v ? 1500 : 1250) + 1400 * (t / WH) ** 1.3;
+      ph += (2 * Math.PI * f) / SR;
+      const s = (Math.sin(ph) * 0.4 + wf(rand(), f, 2).bp * 0.6) * Math.min(1, t / 0.15) * 0.1;
+      L[i] += s;
+      R[i] += s;
+    }
+    const bf = svf();
+    const w0 = Math.floor(WH * SR);
+    for (let i = 0; i < 0.9 * SR && w0 + i < n; i++) {
+      const t = i / SR;
+      const s = Math.sin(2 * Math.PI * (55 + 45 * Math.exp(-t * 20)) * t) * Math.exp(-t * 7) * 0.5 + bf(rand(), v ? 1100 : 850, 0.9).lp * Math.exp(-t * 9);
+      L[w0 + i] += s;
+      R[w0 + i] += s;
+    }
+    const cf = svf();
+    let next = WH + 0.1;
+    while (next < d - 0.05) {
+      const age = next - WH;
+      const amp = 0.3 * Math.exp(-age * 1.4) * (0.4 + 0.6 * Math.abs(rand()));
+      const pan = rand() * 0.8;
+      const s0 = Math.floor(next * SR);
+      for (let i = 0; i < 0.012 * SR && s0 + i < n; i++) {
+        const s = cf(rand(), 5000, 1).hp * Math.exp((-i / SR) * 500) * amp;
+        L[s0 + i] += s * (1 - pan);
+        R[s0 + i] += s * (1 + pan);
+      }
+      next += 0.006 + Math.abs(rand()) * 0.03 * (1 + age * 2);
+    }
+    const [l] = reverb(L, 0.3, 1.2);
+    const [, r] = reverb(R, 0.3, 1.2);
+    writeWav(`firework${v}`, l, r, 0.55);
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ effects
 function render(seconds, fn) {
   const n = Math.floor(seconds * SR);
@@ -323,6 +497,8 @@ function road() {
 }
 
 music();
+newYear();
+fireworks();
 notes();
 pop();
 tick();

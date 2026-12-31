@@ -1,17 +1,20 @@
-// The home page's promo: 60 seconds in eight scenes, in English and Telugu, over stills from the 3D film.
+// The home page's promo: 60 seconds in eight scenes, in English and Telugu, over stills from the 3D film,
+// opened in the season by a 6-second New Year greeting (NEW_YEAR in content.ts turns it on and off).
 // The same scenes lay themselves out for both shapes (wide 1920x1080, tall 1080x1920; see useLayout).
 import type { ReactNode } from "react";
-import { AbsoluteFill, Easing, interpolate, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { ADDRESS, CASH, EMAIL, PHONE, SERVICES, SHOP, SITE, TE, TRAVEL, TRAVEL_MORE, WEBSITE, WHY } from "./content";
+import { AbsoluteFill, Easing, interpolate, random, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { ADDRESS, CASH, EMAIL, NEW_YEAR, PHONE, SERVICES, SHOP, SITE, TE, TRAVEL, TRAVEL_MORE, WEBSITE, WHY } from "./content";
 import { C, card, FONT, GOLD_TEXT, Icon, Kicker, Lotus, Rise, Safe, Still, useLayout, useRise } from "./parts";
-import { Music, NOTES, Sfx, SOUND } from "./sound";
+import { FIREWORKS, Music, NOTES, Sfx, SOUND } from "./sound";
 import { Bus, Car, Plane, Train } from "./vehicles";
 
 export const FPS = 30;
 const FADE = 15; // each scene fades in over the one before it for half a second
+const GREETING = 180; // the New Year greeting: 6 seconds
 
-// [scene, length in frames]: 6 + 6 + 13 + 6 + 9 + 6 + 7 + 7 seconds = 60
+// [scene, length in frames]: (6 for the greeting) + 6 + 6 + 13 + 6 + 9 + 6 + 7 + 7 seconds = 60
 const SCENES: [() => ReactNode, number][] = [
+  ...(NEW_YEAR.show ? [[NewYear, GREETING] as [() => ReactNode, number]] : []),
   [Intro, 180],
   [Tagline, 180],
   [Services, 390],
@@ -27,14 +30,16 @@ export const Promo = () => {
   let start = 0;
   return (
     <AbsoluteFill style={{ backgroundColor: C.navy950 }}>
-      <Music />
+      {/* the greeting has its own music; the main music comes in as the shop's name fades in after it */}
+      <Music from={NEW_YEAR.show ? GREETING - FADE : 0} />
       {SCENES.map(([Scene, len], i) => {
         const from = start;
         start += len;
         const last = i === SCENES.length - 1;
         return (
           <Sequence key={i} from={from} durationInFrames={last ? len : len + FADE}>
-            {i > 0 && <Sfx src={NOTES[(i - 1) % NOTES.length]} at={2} volume={0.22} />}
+            {/* a soft note marks each scene change, except the shop's name, which has its own chime */}
+            {i > 0 && Scene !== Intro && <Sfx src={NOTES[(i - 1) % NOTES.length]} at={2} volume={0.22} />}
             <FadeIn skip={i === 0}>
               <Scene />
             </FadeIn>
@@ -80,6 +85,162 @@ const Telugu = ({ children, size, delay, serif = false }: { children: ReactNode;
     </div>
   </Rise>
 );
+
+// 0. The New Year greeting: fireworks over the road outside the shop, and the shop wishing everyone a happy
+// new year. Its music (newyear.wav) runs up to a big hit at 0.8 s, just as "Happy New Year" springs in (frame 24),
+// and ends on a second hit at 4.8 s (frame 144), with a big firework on each.
+const BURSTS_WIDE = [
+  { at: 24, x: 0.5, y: 0.17, size: 260, colors: ["#f6e3ad", "#ffffff"] },
+  { at: 40, x: 0.14, y: 0.3, size: 170, colors: ["#f27e8f", "#f6e3ad"] },
+  { at: 58, x: 0.86, y: 0.26, size: 190, colors: ["#8fc9ff", "#ffffff"] },
+  { at: 80, x: 0.22, y: 0.7, size: 150, colors: ["#e2bd67", "#f27e8f"] },
+  { at: 96, x: 0.8, y: 0.72, size: 160, colors: ["#f6e3ad", "#8fc9ff"] },
+  { at: 116, x: 0.1, y: 0.18, size: 150, colors: ["#ffffff", "#e2bd67"] },
+  { at: 128, x: 0.9, y: 0.16, size: 150, colors: ["#f27e8f", "#ffffff"] },
+  { at: 144, x: 0.5, y: 0.15, size: 300, colors: ["#e2bd67", "#ffffff"] },
+];
+const BURSTS_TALL = [
+  { at: 24, x: 0.5, y: 0.1, size: 280, colors: ["#f6e3ad", "#ffffff"] },
+  { at: 40, x: 0.2, y: 0.2, size: 170, colors: ["#f27e8f", "#f6e3ad"] },
+  { at: 58, x: 0.8, y: 0.17, size: 180, colors: ["#8fc9ff", "#ffffff"] },
+  { at: 80, x: 0.25, y: 0.86, size: 170, colors: ["#e2bd67", "#f27e8f"] },
+  { at: 96, x: 0.75, y: 0.88, size: 170, colors: ["#f6e3ad", "#8fc9ff"] },
+  { at: 116, x: 0.15, y: 0.08, size: 150, colors: ["#ffffff", "#e2bd67"] },
+  { at: 128, x: 0.85, y: 0.09, size: 150, colors: ["#f27e8f", "#ffffff"] },
+  { at: 144, x: 0.5, y: 0.1, size: 320, colors: ["#e2bd67", "#ffffff"] },
+];
+const ROCKET = 13; // frames a rocket climbs before it bursts: the length of the firework sound's whistle
+
+function NewYear() {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const { tall, width, height } = useLayout();
+  const bursts = tall ? BURSTS_TALL : BURSTS_WIDE;
+  const lotus = spring({ frame: frame - 2, fps, config: { damping: 14, mass: 0.8 } });
+  const pop = spring({ frame: frame - 24, fps, config: { damping: 11, mass: 0.9 } });
+  const glow = interpolate(frame, [20, 40], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill>
+      <Still src="road.jpg" dim={0.86} blur={3} />
+      <Sfx src={SOUND.newyear} at={0} volume={0.6} />
+      {bursts.map((b, i) => (
+        // the two big ones land on the music's hits, which are loud enough, so their fireworks are quieter
+        <Sfx key={b.at} src={FIREWORKS[i % 2]} at={b.at - ROCKET} volume={b.size >= 260 ? 0.2 : 0.28} />
+      ))}
+      {/* a warm glow behind the words, swelling as they arrive */}
+      <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 52%, rgba(226,189,103,${0.2 * glow}) 0%, rgba(226,189,103,0) 55%)` }} />
+      <svg width={width} height={height} style={{ position: "absolute", inset: 0 }}>
+        {bursts.map((b) => (
+          <Burst key={b.at} {...b} x={b.x * width} y={b.y * height} />
+        ))}
+      </svg>
+      <Sparkles />
+      <Safe gap={tall ? 20 : 12}>
+        <div style={{ transform: `scale(${0.6 + 0.4 * lotus})`, opacity: Math.min(1, lotus * 1.5) }}>
+          <Lotus size={tall ? 120 : 96} />
+        </div>
+        <Rise delay={6}>
+          <div style={{ fontFamily: FONT.display, fontWeight: 600, fontSize: tall ? 56 : 58, lineHeight: 1.15, color: C.text, whiteSpace: "pre-line" }}>
+            {/* upright, the name is too wide for one line: break it before the "&" */}
+            {tall ? SHOP.replace(" & ", "\n& ") : SHOP}
+          </div>
+        </Rise>
+        <Rise delay={14}>
+          <div style={{ fontFamily: FONT.displayItalic, fontStyle: "italic", fontSize: tall ? 42 : 38, color: C.muted }}>wishes you a</div>
+        </Rise>
+        <div style={{ transform: `scale(${0.7 + 0.3 * pop})`, opacity: Math.min(1, pop * 1.6), filter: "drop-shadow(0 0 28px rgba(241,217,154,0.45))" }}>
+          <div style={{ ...GOLD_TEXT, fontFamily: FONT.displayItalic, fontStyle: "italic", fontWeight: 600, fontSize: tall ? 150 : 156, lineHeight: 1.04, padding: "0 0.1em" }}>
+            {tall ? (
+              <>
+                Happy
+                <br />
+                New Year
+              </>
+            ) : (
+              "Happy New Year"
+            )}
+          </div>
+        </div>
+        <div style={{ display: "flex", filter: "drop-shadow(0 0 22px rgba(241,217,154,0.35))" }}>
+          {NEW_YEAR.year.split("").map((d, k) => (
+            <Digit key={k} digit={d} delay={44 + k * 5} size={tall ? 190 : 140} />
+          ))}
+        </div>
+        <Telugu size={tall ? 54 : 48} delay={70} serif>
+          {TE.newYear}
+        </Telugu>
+      </Safe>
+    </AbsoluteFill>
+  );
+}
+
+/** One digit of the year, rising into place. */
+const Digit = ({ digit, delay, size }: { digit: string; delay: number; size: number }) => {
+  const rise = useRise(delay, 60, 18);
+  return (
+    <span style={{ ...GOLD_TEXT, ...rise, display: "inline-block", fontFamily: FONT.display, fontWeight: 600, fontSize: size, lineHeight: 1, padding: "0 0.03em" }}>
+      {digit}
+    </span>
+  );
+};
+
+/** A firework: a rocket climbs for ROCKET frames, then a ring of sparks flies out, droops and twinkles away. */
+const Burst = ({ at, x, y, size, colors }: { at: number; x: number; y: number; size: number; colors: string[] }) => {
+  const frame = useCurrentFrame();
+  const f = frame - at;
+  if (f < -ROCKET || f > 62) return null;
+  if (f < 0) {
+    const p = Easing.out(Easing.quad)((f + ROCKET) / ROCKET);
+    const ry = y + (1 - p) * size * 2.4;
+    return (
+      <g>
+        <line x1={x} y1={ry} x2={x} y2={ry + 46} stroke={colors[0]} strokeWidth={3} strokeLinecap="round" opacity={0.35} />
+        <circle cx={x} cy={ry} r={4} fill="#fff6e0" />
+      </g>
+    );
+  }
+  const N = 36;
+  const r = size * Easing.out(Easing.cubic)(Math.min(1, f / 26));
+  const drop = 0.05 * f * f; // gravity pulls the sparks down as they fade
+  const fade = interpolate(f, [0, 22, 62], [1, 1, 0], { extrapolateRight: "clamp" });
+  return (
+    <g>
+      {f < 6 && <circle cx={x} cy={y} r={size * 0.06 * (1 - f / 6) + 2} fill="#fff6e0" opacity={1 - f / 6} />}
+      {Array.from({ length: N }, (_, k) => {
+        const a = (2 * Math.PI * k) / N + (k % 2) * 0.05;
+        const rr = r * (k % 3 === 0 ? 0.7 : 1);
+        const twinkle = f > 30 ? 0.45 + 0.55 * Math.abs(Math.sin(f * 0.9 + k * 1.7)) : 1;
+        const px = x + Math.cos(a) * rr;
+        const py = y + Math.sin(a) * rr + drop;
+        const tx = x + Math.cos(a) * rr * 0.78;
+        const ty = y + Math.sin(a) * rr * 0.78 + drop * 0.85;
+        return (
+          <line key={k} x1={tx} y1={ty} x2={px} y2={py} stroke={colors[k % 2]} strokeWidth={size > 200 ? 4 : 3} strokeLinecap="round" opacity={fade * twinkle} />
+        );
+      })}
+    </g>
+  );
+};
+
+/** Gold flecks drifting down the whole time, twinkling. */
+const Sparkles = () => {
+  const frame = useCurrentFrame();
+  const { width, height } = useLayout();
+  return (
+    <AbsoluteFill>
+      {Array.from({ length: 46 }, (_, i) => {
+        const speed = 1.2 + random(`speed${i}`) * 2.2;
+        const x = random(`x${i}`) * width + Math.sin(frame / 22 + i) * 14;
+        const y = ((random(`y${i}`) * (height + 40) + frame * speed) % (height + 40)) - 20;
+        const s = 3 + random(`s${i}`) * 5;
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(frame / 9 + i * 2.3));
+        return (
+          <div key={i} style={{ position: "absolute", left: x, top: y, width: s, height: s, borderRadius: s, background: C.gold300, opacity: tw * 0.85, boxShadow: `0 0 ${s * 2}px ${C.gold300}` }} />
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
 
 // 1. The name, in Telugu and English, over the road outside the shop
 function Intro() {
